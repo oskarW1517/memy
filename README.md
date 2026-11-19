@@ -16,7 +16,8 @@ Local-first, human-mimic meme intelligence and automation system (Python 3.12+).
 | 5     | Media sanitizer + validation         | **Complete** |
 | 6     | OCR + language detection             | **Complete** |
 | 7     | CLIP embeddings + duplicate engine   | **Complete** |
-| 8–10  | dashboard, uploader, ranking         | Not started  |
+| 8     | Human review system (HITL)           | **Complete** |
+| 9–10  | Flask dashboard, ranking engine      | Not started  |
 
 ## Quick start (Windows)
 
@@ -43,10 +44,10 @@ Copy `credentials/accounts.json.example` to `credentials/accounts.json` and edit
 ### Processing pipeline (embedding is async)
 
 ```
-scrape → sanitize → OCR → enqueue embedding task → background CLIP worker
+scrape → sanitize → OCR → enqueue embedding task → background CLIP worker → dedupe scan
 ```
 
-Embeddings are **not** generated during scraping. Block 1 provides `embedding_tasks` + `EmbeddingWorker` stub; CLIP inference arrives in Block 7.
+Embeddings are **not** generated during scraping. Block 1 provides `embedding_tasks` + `EmbeddingWorker`; CLIP inference (Block 7) runs via `python launcher.py embed`, duplicate classification via `python launcher.py dedupe`, and human review of ambiguous pairs (`needs_review`) via `python launcher.py review`.
 
 ## Browser personas (Block 2)
 

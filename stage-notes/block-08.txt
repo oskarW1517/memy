@@ -1,0 +1,72 @@
+BLOCK 08 — HUMAN REVIEW SYSTEM (PRD COMPONENT G + E REVIEW MENU)
+================================================================
+
+STATUS: COMPLETE (local commit)
+
+Scope decision
+--------------
+Per user request the Flask dashboard (PRD Block 9) is deferred. PRD §7
+Block 8 = "Human review system / interactive pause flows", so this block
+implements Component G (ACTION REQUIRED pauses) + the Component E human
+review menu, not the dashboard.
+
+What was built
+--------------
+1. modules/hitl/intervention.py — generic intervention pause
+   - InterventionRequest(platform, issue, url?, details?)
+   - format_intervention(): PRD-style block:
+       ACTION REQUIRED
+       Platform: ...
+       Current URL: ...
+       Issue: ...
+   - pause_for_intervention(): prints the block and waits for resume/abort.
+     Reuses prompt_human_resume() from modules/scraper/consent/handler.py,
+     so resume/abort/EOF semantics live in one tested place (Block 4).
+
+2. modules/hitl/review.py — interactive duplicate review
+   - ReviewDecision: exact_duplicate / variant / unique / create_collection
+   - prompt_review_decision(): PRD Component E menu (1-4), loops on invalid
+     input, returns None on EOF (pair skipped, status unchanged)
+   - run_duplicate_review(): walks every needs_review meme, finds its closest
+     stored twin via EmbeddingRepository.search_similar, prints both local
+     file paths + cosine similarity, asks for a decision.
+   - Decisions apply to the NEWER twin only — the older one stays clean,
+     consistent with the Block 7 dedupe engine (_split_twin_pair uses
+     download_timestamp then meme_id).
+   - "Create collection": creates a named collection (CollectionRepository),
+     assigns BOTH twins to it, and marks the newer twin `variant` so the
+     queue resolves idempotently.
+   - Idempotent: resolved memes leave the needs_review set; re-running with
+     an empty queue prints "No memes are waiting for human review."
+
+3. modules/database/collection_repository.py — collections CRUD
+   - create_collection(name, theme?, language?, notes?) -> col-<uuid12>
+   - get_collection(collection_id)
+   - MemeRepository.set_collection_id(meme_id, collection_id) added.
+
+4. launcher.py
+   - `python launcher.py review [--platform X]` — interactive review loop
+     with a per-decision summary at the end.
+   - cmd_status now reports Blocks 0-8 complete; next = Block 9 (dashboard,
+     deferred) / Block 10 (ranking engine).
+
+Verification
+------------
+- tests/test_block8_hitl.py: 16 new tests — intervention formatting +
+  resume/abort/EOF, decision menu mapping (incl. invalid input), all four
+  review decisions against a real temp sqlite-vec DB (35° twin pair in the
+  needs_review band), collection creation + assignment of both twins,
+  idempotency, EOF skip, platform filter. No CLIP model / browser needed.
+- Full suite: 91/91 passed.
+- Live: `python launcher.py review` on the real DB (2 JBZD memes, both
+  unique) -> "No memes are waiting for human review." + empty summary.
+
+Notes / follow-ups
+------------------
+- pause_for_intervention() is ready to be wired into scraper flows when a
+  concrete captcha/login-expired detector lands (Component G trigger list);
+  consent escalation already uses the same prompt_human_resume primitive.
+- Collection decision marks the newer twin `variant` — deliberate V1 choice
+  so the review queue cannot re-prompt forever; revisit if collections get
+  their own status semantics in V2.
+- Dashboard (Block 9) remains deferred per user request.

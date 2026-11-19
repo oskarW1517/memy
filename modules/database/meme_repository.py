@@ -177,3 +177,10 @@ class MemeRepository:
             "UPDATE memes SET duplicate_status = ? WHERE meme_id = ?",
             (status, meme_id),
         )
+
+    def set_collection_id(self, meme_id: str, collection_id: str) -> None:
+        """Assign a meme to a collection (Block 8 human review)."""
+        self._conn.execute(
+            "UPDATE memes SET collection_id = ? WHERE meme_id = ?",
+            (collection_id, meme_id),
+        )

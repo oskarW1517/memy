@@ -146,6 +146,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only scan one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    review = sub.add_parser(
+        "review",
+        help="Interactive duplicate review for needs_review memes (Block 8).",
+    )
+    review.add_argument(
+        "--platform",
+        default=None,
+        help="Only review one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
     return parser
 
 
@@ -153,9 +163,9 @@ def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
     print(
-        "Blocks complete: 0–7 (through CLIP embeddings + duplicate engine)"
+        "Blocks complete: 0–8 (through human review system)"
     )
-    print("Next: Block 8 (dashboard / upload candidates).")
+    print("Next: Block 9 (Flask dashboard — deferred) / Block 10 (ranking engine).")
     return 0
 
 
@@ -496,6 +506,36 @@ def cmd_dedupe(platform: str | None = None) -> int:
     return 0
 
 
+def cmd_review(platform: str | None = None) -> int:
+    from modules.database.collection_repository import CollectionRepository
+    from modules.database.connection import Database
+    from modules.database.embedding_repository import EmbeddingRepository
+    from modules.database.meme_repository import MemeRepository
+    from modules.hitl.review import run_duplicate_review
+
+    db = Database()
+    try:
+        vector_repo = EmbeddingRepository(db.connection, db.vector_extension)
+        repo = MemeRepository(db.connection)
+        collections = CollectionRepository(db.connection)
+        counts = run_duplicate_review(
+            db.connection, vector_repo, repo, collections, platform=platform
+        )
+        print("Review summary:")
+        for key in (
+            "exact_duplicate",
+            "variant",
+            "unique",
+            "create_collection",
+            "skipped",
+        ):
+            if counts[key]:
+                print(f"  {key}: {counts[key]}")
+    finally:
+        db.close()
+    return 0
+
+
 def _shorten(text: str | None, limit: int = 60) -> str:
     text = (text or "").replace("\n", " ").strip()
     if len(text) <= limit:
@@ -613,6 +653,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dedupe":
         return cmd_dedupe(args.platform)
+
+    if args.command == "review":
+        return cmd_review(args.platform)
 
     if args.command == "db":
         if args.db_command == "init":
