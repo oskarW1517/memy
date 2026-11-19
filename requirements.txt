@@ -1,0 +1,17 @@
+# Meme Engine — see PRD-meme-engine.md §12 for baseline stack.
+# Install inside venv: pip install -r requirements.txt
+
+selenium
+flask
+easyocr
+pillow
+opencv-python
+sentence-transformers
+transformers
+torch
+langdetect
+python-magic
+sqlite-vec>=0.1.9
+
+# Dev / tests
+pytest
