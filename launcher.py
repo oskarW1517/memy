@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version="meme-engine 0.5.0-block4",
+        version="meme-engine 0.8.0-block8",
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -156,6 +156,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only review one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    pipeline = sub.add_parser(
+        "pipeline",
+        help="Run the full post-scrape pipeline: sanitize -> ocr -> embed -> dedupe.",
+    )
+    pipeline.add_argument(
+        "--platform",
+        default=None,
+        help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
     return parser
 
 
@@ -166,6 +176,61 @@ def cmd_status() -> int:
         "Blocks complete: 0–8 (through human review system)"
     )
     print("Next: Block 9 (Flask dashboard — deferred) / Block 10 (ranking engine).")
+
+    from modules.database.config import load_database_config
+
+    config = load_database_config()
+    if not config.db_path.is_file():
+        print("\nDatabase: not initialized (run: python launcher.py db init)")
+        return 0
+
+    from modules.database.connection import Database
+
+    db = Database()
+    try:
+        conn = db.connection
+        stages = {
+            row["stage"]: row["c"]
+            for row in conn.execute(
+                "SELECT stage, COUNT(*) AS c FROM meme_pipeline_state GROUP BY stage"
+            )
+        }
+        dupes = {
+            row["duplicate_status"]: row["c"]
+            for row in conn.execute(
+                "SELECT duplicate_status, COUNT(*) AS c FROM memes GROUP BY duplicate_status"
+            )
+        }
+        pending = conn.execute(
+            "SELECT COUNT(*) AS c FROM embedding_tasks WHERE status = 'pending'"
+        ).fetchone()["c"]
+        collections = conn.execute("SELECT COUNT(*) AS c FROM collections").fetchone()[
+            "c"
+        ]
+    finally:
+        db.close()
+
+    print("\nPipeline overview:")
+    for stage in (
+        "scraped",
+        "sanitized",
+        "ocr_complete",
+        "embedding_queued",
+        "embedding_ready",
+    ):
+        if stages.get(stage):
+            print(f"  {stage}: {stages[stage]}")
+    print(f"  pending embedding tasks: {pending}")
+
+    print("Duplicate status:")
+    for status in ("unique", "exact_duplicate", "variant", "needs_review"):
+        if dupes.get(status):
+            print(f"  {status}: {dupes[status]}")
+
+    print(
+        f"\nReview queue (python launcher.py review): {dupes.get('needs_review', 0)}"
+    )
+    print(f"Collections: {collections}")
     return 0
 
 
@@ -482,6 +547,31 @@ def cmd_embed(platform: str | None = None) -> int:
         db.close()
 
 
+def cmd_pipeline(platform: str | None = None) -> int:
+    """Chain sanitize -> ocr -> embed -> dedupe (everything after scraping).
+
+    Each stage runs even if an earlier one failed, so items left over from
+    previous runs still make progress. Returns 0 only when every stage is ok.
+    """
+    stages = (
+        ("sanitize", cmd_sanitize),
+        ("ocr", cmd_ocr),
+        ("embed", cmd_embed),
+        ("dedupe", cmd_dedupe),
+    )
+    results: dict[str, int] = {}
+    for name, fn in stages:
+        print(f"\n=== pipeline stage: {name} ===")
+        results[name] = fn(platform)
+
+    failed = [name for name, rc in results.items() if rc != 0]
+    print("\nPipeline summary:")
+    for name, rc in results.items():
+        mark = "ok" if rc == 0 else f"FAILED (rc={rc})"
+        print(f"  {name}: {mark}")
+    return 1 if failed else 0
+
+
 def cmd_dedupe(platform: str | None = None) -> int:
     from modules.database.connection import Database
     from modules.database.embedding_repository import EmbeddingRepository
@@ -656,6 +746,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "review":
         return cmd_review(args.platform)
+
+    if args.command == "pipeline":
+        return cmd_pipeline(args.platform)
 
     if args.command == "db":
         if args.db_command == "init":

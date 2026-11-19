@@ -241,8 +241,40 @@ class DuplicateScanTests(_DbTestCase):
 
         first = run_duplicate_scan(self.db.connection, self.vectors, self.repo)
         second = run_duplicate_scan(self.db.connection, self.vectors, self.repo)
-        self.assertEqual(first, second)
+        # Incremental scan: the second pass only re-checks unclassified memes,
+        # so no new markings happen and statuses are stable.
+        self.assertEqual(first["exact_duplicate"], 1)
+        self.assertEqual(second["exact_duplicate"], 0)
+        self.assertEqual(sum(second.values()), 1)  # only m-x (unique) rescanned
         self.assertEqual(self._status("m-y"), "exact_duplicate")
+
+    def test_scan_skips_already_classified_memes(self) -> None:
+        self._insert_ready_meme("m-a", _unit(0.0), "2026-01-01T00:00:00+00:00")
+        self._insert_ready_meme("m-b", _unit(0.0), "2026-01-02T00:00:00+00:00")
+        self._insert_ready_meme("m-c", _unit(25.0), "2026-01-03T00:00:00+00:00")
+
+        first = run_duplicate_scan(self.db.connection, self.vectors, self.repo)
+        self.assertEqual(first["exact_duplicate"], 1)
+        self.assertEqual(first["variant"], 1)
+
+        # Second pass: m-b (exact_duplicate) and m-c (variant) are skipped;
+        # only m-a ('unique') is rescanned.
+        second = run_duplicate_scan(self.db.connection, self.vectors, self.repo)
+        self.assertEqual(
+            second, {"exact_duplicate": 0, "variant": 0, "needs_review": 0, "unique": 1}
+        )
+
+    def test_new_meme_still_matched_against_classified_library(self) -> None:
+        # A twin arriving *after* the library was classified must still be
+        # detected — search covers all stored vectors, only the scan set is
+        # restricted to unclassified memes.
+        self._insert_ready_meme("m-a", _unit(0.0), "2026-01-01T00:00:00+00:00")
+        run_duplicate_scan(self.db.connection, self.vectors, self.repo)
+
+        self._insert_ready_meme("m-b", _unit(0.0), "2026-01-02T00:00:00+00:00")
+        counts = run_duplicate_scan(self.db.connection, self.vectors, self.repo)
+        self.assertEqual(counts["exact_duplicate"], 1)
+        self.assertEqual(self._status("m-b"), "exact_duplicate")
 
     def test_platform_filter_excludes_other_platforms(self) -> None:
         self._insert_ready_meme("m-p", _unit(0.0), "2026-01-01T00:00:00+00:00")

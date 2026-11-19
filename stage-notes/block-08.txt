@@ -70,3 +70,33 @@ Notes / follow-ups
   so the review queue cannot re-prompt forever; revisit if collections get
   their own status semantics in V2.
 - Dashboard (Block 9) remains deferred per user request.
+
+Post-block hardening (system check, no dashboard / no uploader)
+---------------------------------------------------------------
+Verified the full non-browser pipeline live and tightened it:
+
+1. `python launcher.py pipeline [--platform X]` — new command chaining
+   sanitize -> ocr -> embed -> dedupe with a per-stage summary;
+   stages keep running even if an earlier one failed (leftover items from
+   previous runs still make progress). This is the "run the system" entry
+   point while the dashboard is deferred.
+
+2. `python launcher.py status` — now prints a live pipeline overview:
+   counts per stage, pending embedding tasks, duplicate-status breakdown,
+   review-queue size, collection count (console stand-in for Block 9).
+
+3. Incremental dedupe scan (efficiency): run_duplicate_scan() now only
+   scans memes whose duplicate_status is still the default 'unique'.
+   Already-classified memes (exact_duplicate / variant / needs_review) are
+   not re-scanned, so repeated runs stay O(new items) instead of O(library).
+   New twins arriving later are still detected — similarity search covers
+   all stored vectors; only the scan set is restricted.
+
+4. Live E2E smoke test: stage-notes/_smoke_pipeline_e2e.py seeds synthetic
+   'smoketest' memes (identical twin pair + distinct image) at stage
+   'scraped' in the real DB, runs the real CLI pipeline, and verifies:
+   sanitize 3/3, EasyOCR read "MEME"/"OTHER" (lang=en), CLIP embedded all
+   three, dedupe marked the identical twin exact_duplicate while the older
+   twin stayed clean. Cleans up after itself; idempotent re-runs.
+
+5. Version string bumped to 0.8.0-block8. Tests: 93/93 passed.

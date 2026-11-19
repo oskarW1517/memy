@@ -47,7 +47,7 @@ Copy `credentials/accounts.json.example` to `credentials/accounts.json` and edit
 scrape → sanitize → OCR → enqueue embedding task → background CLIP worker → dedupe scan
 ```
 
-Embeddings are **not** generated during scraping. Block 1 provides `embedding_tasks` + `EmbeddingWorker`; CLIP inference (Block 7) runs via `python launcher.py embed`, duplicate classification via `python launcher.py dedupe`, and human review of ambiguous pairs (`needs_review`) via `python launcher.py review`.
+Embeddings are **not** generated during scraping. Block 1 provides `embedding_tasks` + `EmbeddingWorker`; CLIP inference (Block 7) runs via `python launcher.py embed`, duplicate classification via `python launcher.py dedupe`, and human review of ambiguous pairs (`needs_review`) via `python launcher.py review`. The whole post-scrape chain can be run in one go with `python launcher.py pipeline [--platform X]`, and `python launcher.py status` shows a live pipeline overview (stages, duplicate statuses, review queue).
 
 ## Browser personas (Block 2)
 

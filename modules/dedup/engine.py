@@ -57,7 +57,13 @@ def run_duplicate_scan(
     *,
     platform: str | None = None,
 ) -> dict[str, int]:
-    """Classify all ``embedding_ready`` memes against stored vectors.
+    """Classify unclassified ``embedding_ready`` memes against stored vectors.
+
+    Only memes whose ``duplicate_status`` is still the default ``'unique'``
+    are scanned — already-classified ones (exact_duplicate / variant /
+    needs_review) keep their status and are not re-scanned, so repeated runs
+    stay cheap as the library grows. ``needs_review`` items are left to the
+    human review queue (Block 8).
 
     Scans oldest-first; when two memes are similar, the **newer** one is the
     one marked (the older twin keeps its status). Returns counts per applied
@@ -67,7 +73,7 @@ def run_duplicate_scan(
         SELECT m.meme_id, m.download_timestamp
         FROM memes m
         JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id
-        WHERE ps.stage = ?
+        WHERE ps.stage = ? AND m.duplicate_status = 'unique'
     """
     params: list[object] = [PipelineStage.EMBEDDING_READY.value]
     if platform:
