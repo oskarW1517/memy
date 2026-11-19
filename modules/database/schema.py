@@ -9,7 +9,7 @@ import sqlite3
 from modules.database.config import DatabaseConfig
 from modules.database.vector_extension import VectorBackendKind, VectorExtensionInfo
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DUPLICATE_STATUSES = (
     "unique",
@@ -76,6 +76,7 @@ def _core_tables() -> list[str]:
             mime_type              TEXT,
             detected_language      TEXT,
             ocr_text               TEXT,
+            ocr_confidence         REAL,
             caption_text           TEXT,
             author_username        TEXT,
             likes_count            INTEGER,
@@ -205,6 +206,25 @@ def _migrate_to_v2(connection: sqlite3.Connection) -> None:
     )
 
 
+def _migrate_to_v3(connection: sqlite3.Connection) -> None:
+    """Add OCR confidence column (Block 6)."""
+    if not _table_has_column(connection, "memes", "ocr_confidence"):
+        connection.execute("ALTER TABLE memes ADD COLUMN ocr_confidence REAL")
+
+    connection.execute(
+        """
+        INSERT INTO schema_migrations(version, applied_at)
+        VALUES (3, datetime('now'))
+        """
+    )
+    connection.execute(
+        """
+        INSERT INTO database_meta(key, value) VALUES ('schema_version', '3')
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """
+    )
+
+
 def _create_vec_table(
     connection: sqlite3.Connection,
     config: DatabaseConfig,
@@ -284,6 +304,9 @@ def apply_migrations(
 
     if current < 2:
         _migrate_to_v2(connection)
+
+    if current < 3:
+        _migrate_to_v3(connection)
 
     cursor = connection.execute(
         """

@@ -1,0 +1,50 @@
+BLOCK 06 — OCR + language detection (PRD Component D)
+======================================================
+
+WHAT WAS BUILT
+--------------
+
+modules/ocr/
+  engine.py      — EasyOCR primary + Tesseract fallback, lazy imports
+                   (torch never loaded at import time), run_ocr_on_image()
+                   walks the engine chain; available_engines() for pre-checks
+  language.py    — pl/en detection: diacritics -> langdetect (restricted to
+                   SUPPORTED_LANGUAGES) -> 'en' fallback; extensible via
+                   the SUPPORTED_LANGUAGES constant
+  processor.py   — process_meme_ocr(): images pass through, videos get their
+                   first frame extracted with OpenCV; pure function, no DB
+
+Integration:
+  — Pipeline stage advance: sanitized -> ocr_complete
+  — memes.ocr_text + detected_language + ocr_confidence persisted
+    (new MemeRepository.set_ocr_result)
+  — Schema v3: ALTER TABLE memes ADD COLUMN ocr_confidence REAL
+  — Failures recorded via set_pipeline_failure (stage stays 'sanitized')
+  — launcher: python launcher.py ocr [--platform X]
+  — Idempotent: only processes memes at stage 'sanitized'
+  — Windows console fix: cmd_ocr reconfigures stdout/stderr to UTF-8
+    (EasyOCR progress bars use U+2588, cp1250 cannot encode it)
+
+requirements.txt: + pytesseract (Tesseract fallback binding; the Tesseract
+system binary is still required for that engine to work — EasyOCR is primary)
+
+tests/test_block6_ocr.py (14 tests)
+  language detection (pl diacritics, en text, empty, short-text fallback),
+  engine chain (fallback, all-fail, missing file), process_meme_ocr
+  (image ok, missing media, video frame failure, local-file fallback),
+  DB pipeline (stage advance + ocr columns persisted, schema v3 column)
+
+Live verification:
+  python launcher.py ocr -> Done: ocr=2 failed=0
+  jebzdzidy_4683174 (PNG): lang=pl conf=0.51 "Aż 239 spółek giełdowych..."
+  jebzdzidy_4682388 (MP4, first frame): lang=pl conf=0.84 "Latający Cyrk Monty Pythona"
+  Re-run: "No memes at stage 'sanitized' to OCR." (idempotent)
+
+PLAN FOR BLOCK 07 — CLIP embeddings + duplicate engine (PRD Component E)
+-----------------------------------------------------------------------
+- Enqueue embedding tasks after ocr_complete (embedding_tasks table exists)
+- CLIP image embeddings via sentence-transformers into sqlite-vec meme_vectors
+- Background worker: pending -> processing -> completed
+- Similarity search + exact duplicates / variants / needs_review statuses
+
+STOP — wait for confirmation before Block 7.

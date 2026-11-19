@@ -119,14 +119,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    ocr = sub.add_parser(
+        "ocr", help="Run OCR + language detection on sanitized media (Block 6)."
+    )
+    ocr.add_argument(
+        "--platform",
+        default=None,
+        help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
     return parser
 
 
 def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
-    print("Blocks complete: 0–5 (through media sanitizer)")
-    print("Next: Block 6 (OCR + language detection).")
+    print("Blocks complete: 0–6 (through OCR + language detection)")
+    print("Next: Block 7 (CLIP embeddings + duplicate engine).")
     return 0
 
 
@@ -281,6 +290,91 @@ def cmd_sanitize(platform: str | None) -> int:
         db.close()
 
 
+def _ensure_utf8_console() -> None:
+    """Windows consoles default to cp1250/cp1252; EasyOCR progress bars use █."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):  # not a TextIOWrapper / detached
+            pass
+
+
+def cmd_ocr(platform: str | None = None) -> int:
+    from modules.database.connection import Database
+    from modules.database.meme_repository import MemeRepository
+    from modules.database.pipeline import PipelineStage
+    from modules.ocr.engine import available_engines
+    from modules.ocr.processor import process_meme_ocr
+
+    _ensure_utf8_console()
+    engines = available_engines()
+    if not engines:
+        print(
+            "No OCR engine available. Install one of:\n"
+            "  pip install easyocr          (primary)\n"
+            "  pip install pytesseract      (fallback; needs Tesseract binary)"
+        )
+        return 1
+
+    db = Database()
+    try:
+        repo = MemeRepository(db.connection)
+        query = """
+            SELECT m.* FROM memes m
+            JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id
+            WHERE ps.stage = ? AND (m.sanitized_file_path IS NOT NULL
+                                     OR m.local_file_path IS NOT NULL)
+        """
+        params: list[str] = [PipelineStage.SANITIZED.value]
+        if platform:
+            query += " AND m.source_platform = ?"
+            params.append(platform)
+
+        rows = db.connection.execute(query, params).fetchall()
+        if not rows:
+            scope = f" (platform={platform})" if platform else ""
+            print(f"No memes at stage 'sanitized'{scope} to OCR.")
+            return 0
+
+        counts = {"ocr": 0, "failed": 0}
+        for row in rows:
+            result = process_meme_ocr(row)
+            if result.ok:
+                repo.set_ocr_result(
+                    result.meme_id,
+                    result.text,
+                    result.language,
+                    result.confidence,
+                )
+                repo.set_pipeline_stage(result.meme_id, PipelineStage.OCR_COMPLETE)
+                counts["ocr"] += 1
+                print(
+                    f"  ocr: {result.meme_id} engine={result.engine} "
+                    f"lang={result.language} text={_shorten(result.text)}"
+                )
+            else:
+                repo.set_pipeline_failure(
+                    result.meme_id,
+                    PipelineStage.SANITIZED,
+                    result.reason or "unknown OCR failure",
+                )
+                counts["failed"] += 1
+                print(f"  FAILED:    {result.meme_id}: {result.reason}")
+
+        db.connection.commit()
+        print(f"Done: ocr={counts['ocr']} failed={counts['failed']}")
+        return 0 if counts["failed"] == 0 else 2
+    finally:
+        db.close()
+
+
+def _shorten(text: str | None, limit: int = 60) -> str:
+    text = (text or "").replace("\n", " ").strip()
+    if len(text) <= limit:
+        return f'"{text}"'
+    return f'"{text[:limit]}…"'
+
+
 def _parse_browser_mode(raw: str):
     from modules.browser_manager.session_mode import BrowserSessionMode
 
@@ -382,6 +476,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "sanitize":
         return cmd_sanitize(args.platform)
+
+    if args.command == "ocr":
+        return cmd_ocr(args.platform)
 
     if args.command == "db":
         if args.db_command == "init":

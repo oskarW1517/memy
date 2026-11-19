@@ -153,3 +153,20 @@ class MemeRepository:
             "UPDATE memes SET sanitized_file_path = ? WHERE meme_id = ?",
             (path, meme_id),
         )
+
+    def set_ocr_result(
+        self,
+        meme_id: str,
+        ocr_text: str | None,
+        detected_language: str | None,
+        ocr_confidence: float | None,
+    ) -> None:
+        """Persist OCR output (Block 6)."""
+        self._conn.execute(
+            """
+            UPDATE memes
+            SET ocr_text = ?, detected_language = ?, ocr_confidence = ?
+            WHERE meme_id = ?
+            """,
+            (ocr_text, detected_language, ocr_confidence, meme_id),
+        )

@@ -4,6 +4,7 @@
 selenium
 flask
 easyocr
+pytesseract
 pillow
 opencv-python
 sentence-transformers

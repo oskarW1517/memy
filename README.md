@@ -14,7 +14,8 @@ Local-first, human-mimic meme intelligence and automation system (Python 3.12+).
 | 3     | 9gag scraper foundation              | **Complete** |
 | 4     | jebzdzidy / JBZD scraper             | **Complete** |
 | 5     | Media sanitizer + validation         | **Complete** |
-| 6–10  | OCR, duplicates, uploader…           | Not started  |
+| 6     | OCR + language detection             | **Complete** |
+| 7–10  | embeddings, duplicates, uploader…    | Not started  |
 
 ## Quick start (Windows)
 
