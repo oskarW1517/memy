@@ -17,6 +17,8 @@ FEED_URLS: dict[str, str] = {
 FEED_POST_ROOT_SELECTORS: tuple[str, ...] = (
     "article[data-entry-id]",
     "div[data-entry-id]",
+    # Current 9gag DOM (verified 2026-11): plain <article> cards, no data-entry-id.
+    "article",
     "article.post",
     "div.post",
 )
