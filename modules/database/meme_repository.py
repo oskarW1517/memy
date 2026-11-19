@@ -147,3 +147,9 @@ class MemeRepository:
             "UPDATE memes SET embedding_id = ? WHERE meme_id = ?",
             (embedding_id, meme_id),
         )
+
+    def set_sanitized_path(self, meme_id: str, path: str) -> None:
+        self._conn.execute(
+            "UPDATE memes SET sanitized_file_path = ? WHERE meme_id = ?",
+            (path, meme_id),
+        )

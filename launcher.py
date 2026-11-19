@@ -110,14 +110,23 @@ def build_parser() -> argparse.ArgumentParser:
     jebzdzidy.add_argument("--limit", type=int, default=None)
     jebzdzidy.add_argument("--feed-mode", default=None)
 
+    sanitize = sub.add_parser(
+        "sanitize", help="Sanitize scraped media (Block 5): EXIF strip + validation."
+    )
+    sanitize.add_argument(
+        "--platform",
+        default=None,
+        help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
     return parser
 
 
 def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
-    print("Blocks complete: 0–4 (through jebzdzidy scraper)")
-    print("Next: Block 5 (media sanitizer + validation).")
+    print("Blocks complete: 0–5 (through media sanitizer)")
+    print("Next: Block 6 (OCR + language detection).")
     return 0
 
 
@@ -215,6 +224,61 @@ def cmd_scrape_jebzdzidy(
         f"gated={result.skipped_gated} failed={result.failed}"
     )
     return 0 if result.failed == 0 else 2
+
+
+def cmd_sanitize(platform: str | None) -> int:
+    from modules.database.connection import Database
+    from modules.database.meme_repository import MemeRepository
+    from modules.database.pipeline import PipelineStage
+    from modules.scraper.media.sanitizer import sanitize_meme
+    from modules.utils.paths import data_dir
+
+    db = Database()
+    try:
+        repo = MemeRepository(db.connection)
+        query = """
+            SELECT m.* FROM memes m
+            JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id
+            WHERE ps.stage = ? AND m.local_file_path IS NOT NULL
+        """
+        params: list[str] = [PipelineStage.SCRAPED.value]
+        if platform:
+            query += " AND m.source_platform = ?"
+            params.append(platform)
+
+        rows = db.connection.execute(query, params).fetchall()
+        if not rows:
+            scope = f" (platform={platform})" if platform else ""
+            print(f"No memes at stage 'scraped'{scope} to sanitize.")
+            return 0
+
+        sanitized_root = data_dir("media", "sanitized")
+        counts = {"sanitized": 0, "failed": 0}
+        for row in rows:
+            result = sanitize_meme(row, sanitized_root=sanitized_root)
+            if result.ok and result.sanitized_path is not None:
+                repo.set_sanitized_path(result.meme_id, str(result.sanitized_path))
+                repo.set_pipeline_stage(
+                    result.meme_id, PipelineStage.SANITIZED
+                )
+                counts["sanitized"] += 1
+                print(f"  sanitized: {result.meme_id} -> {result.sanitized_path}")
+            else:
+                repo.set_pipeline_failure(
+                    result.meme_id,
+                    PipelineStage.SANITIZED,
+                    result.reason or "unknown sanitization failure",
+                )
+                counts["failed"] += 1
+                print(f"  FAILED:    {result.meme_id}: {result.reason}")
+
+        db.connection.commit()
+        print(
+            f"Done: sanitized={counts['sanitized']} failed={counts['failed']}"
+        )
+        return 0 if counts["failed"] == 0 else 2
+    finally:
+        db.close()
 
 
 def _parse_browser_mode(raw: str):
@@ -315,6 +379,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "status":
         return cmd_status()
+
+    if args.command == "sanitize":
+        return cmd_sanitize(args.platform)
 
     if args.command == "db":
         if args.db_command == "init":

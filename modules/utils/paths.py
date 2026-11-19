@@ -60,6 +60,11 @@ def media_download_dir(platform: str) -> Path:
     return data_dir("media", "images", platform)
 
 
+def media_sanitized_dir(platform: str) -> Path:
+    """Sanitized media copies (Block 5+), per platform."""
+    return data_dir("media", "sanitized", platform)
+
+
 def deprecated_chromadb_dir() -> Path:
     """
     Legacy folder from PRD tree diagram — **not used in V1**.

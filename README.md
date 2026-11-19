@@ -13,7 +13,8 @@ Local-first, human-mimic meme intelligence and automation system (Python 3.12+).
 | 2     | Browser manager + Chrome personas    | **Complete** |
 | 3     | 9gag scraper foundation              | **Complete** |
 | 4     | jebzdzidy / JBZD scraper             | **Complete** |
-| 5–10  | sanitizer, OCR, duplicates…          | Not started  |
+| 5     | Media sanitizer + validation         | **Complete** |
+| 6–10  | OCR, duplicates, uploader…           | Not started  |
 
 ## Quick start (Windows)
 
