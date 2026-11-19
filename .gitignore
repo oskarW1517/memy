@@ -1,0 +1,59 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+
+# Browser profiles (large Chrome user data; keep directory via .gitkeep)
+browser_profiles/**/chrome-data/*
+!browser_profiles/**/chrome-data/.gitkeep
+browser_profiles/**/chrome-data-anonymous/*
+!browser_profiles/**/chrome-data-anonymous/.gitkeep
+
+# Machine-managed data (media, DB, logs, caches)
+data/media/**/*
+!data/media/**/.gitkeep
+data/scrape_snapshots/**/*
+!data/scrape_snapshots/.gitkeep
+!data/scrape_snapshots/**/.gitkeep
+data/metadata/derived/**/*
+!data/metadata/derived/.gitkeep
+data/metadata/sqlite/*.db
+data/metadata/sqlite/*.db-*
+data/embeddings/**/*
+!data/embeddings/.gitkeep
+data/ocr/**/*
+!data/ocr/.gitkeep
+data/logs/**/*
+!data/logs/.gitkeep
+data/alerts/**/*
+!data/alerts/.gitkeep
+data/temp/**/*
+!data/temp/.gitkeep
+
+# Credentials (never commit real passwords)
+credentials/accounts.json
+credentials/cookies/**/*
+!credentials/cookies/.gitkeep
+
+# Outputs (track directory placeholders only)
+outputs/**
+!outputs/
+!outputs/**/
+!outputs/**/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

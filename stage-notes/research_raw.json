@@ -1,0 +1,677 @@
+[
+  {
+    "name": "9gag_trending",
+    "url": "https://9gag.com/trending",
+    "errors": [],
+    "title": "Popular Memes Right Now - 9GAG",
+    "final_url": "https://9gag.com/trending",
+    "initial_dom": {
+      "tag_counts_sample": {
+        "div": 300,
+        "style": 156,
+        "a": 91,
+        "path": 65,
+        "svg": 63,
+        "g": 61,
+        "li": 47,
+        "script": 42,
+        "meta": 32,
+        "img": 29,
+        "span": 25,
+        "link": 16
+      },
+      "post_selector_counts": [
+        {
+          "selector": "[data-entry-id]",
+          "count": 12
+        },
+        {
+          "selector": "article",
+          "count": 3
+        },
+        {
+          "selector": "a[href*='/gag/']",
+          "count": 9
+        }
+      ]
+    },
+    "scroll_heights": [
+      3188,
+      3188,
+      3188,
+      3188
+    ],
+    "after_scroll_dom": {
+      "tag_counts_sample": {
+        "div": 300,
+        "style": 156,
+        "a": 91,
+        "path": 65,
+        "svg": 63,
+        "g": 61,
+        "li": 47,
+        "script": 42,
+        "meta": 32,
+        "img": 29,
+        "span": 25,
+        "link": 16
+      },
+      "post_selector_counts": [
+        {
+          "selector": "[data-entry-id]",
+          "count": 12
+        },
+        {
+          "selector": "article",
+          "count": 3
+        },
+        {
+          "selector": "a[href*='/gag/']",
+          "count": 9
+        }
+      ]
+    },
+    "sample_img_src": [
+      "https://miscmedia-9gag-fun.9cache.com/img/9gag.png",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177904.702_eWU6aP_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177896.0516_u6Y9Ez_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1755494013.0182_BugEgU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1746685976.286_abA7uX_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683178299.2874_je3YRE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179603.0589_Ty2yGa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179692.3556_A5eWY2_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683958069.2788_PA7eVy_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177950.2793_EBe3AN_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1747027433.61_6UzYMa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179381.1971_6eBEty_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177917.8813_mUvytE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177931.2445_REjytU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179392.1419_yMavUr_100x100.jpg"
+    ],
+    "sample_video_src": [
+      "https://img-9gag-fun.9cache.com/photo/apR4AwE_460svav1.mp4",
+      "https://img-9gag-fun.9cache.com/photo/apR4AwE_460svvp9.webm",
+      "https://img-9gag-fun.9cache.com/photo/apR4AwE_460sv.mp4",
+      "https://img-9gag-fun.9cache.com/photo/amoeVyo_460svav1.mp4",
+      "https://img-9gag-fun.9cache.com/photo/amoeVyo_460svvp9.webm",
+      "https://img-9gag-fun.9cache.com/photo/amoeVyo_460sv.mp4",
+      "https://img-9gag-fun.9cache.com/photo/avyMvwX_460svvp9.webm",
+      "https://img-9gag-fun.9cache.com/photo/avyMvwX_460sv.mp4"
+    ],
+    "network_api_samples": [
+      "https://9gag.com/v1/group-posts/type/trending",
+      "https://privacy-api.9gag.com/v1/check",
+      "https://firebaseinstallations.googleapis.com/v1/projects/9gag.com:ninegag/installations",
+      "https://firebaseremoteconfig.googleapis.com/v1/projects/9gag.com:ninegag/namespaces/fireperf:fetch?key=AIzaSyC8z6jric4VVnDL39SqXMl6himKSwqgQTE",
+      "https://firebaselogging-pa.googleapis.com/v1/firelog/legacy/log?key=AIzaSyCx80ru6-RXeTi3GvqkFsMVyMf-vpgIoVw"
+    ],
+    "network_cdn_samples": [
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/css/gag.css",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/js/vendor.js",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/js/gag.js",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite-potz-small.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite-potz.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite-logo.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/js/comment.js",
+      "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1755494013.0182_BugEgU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177896.0516_u6Y9Ez_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1746685976.286_abA7uX_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/img/9gag.png",
+      "https://cdn.confiant-integrations.net/0RqV_ZzmEuOOPHd_QOGt_iuFLLE/gpt_and_prebid/config.js",
+      "https://cdn.viously.com/js/sdk/boot.js",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177904.702_eWU6aP_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683178299.2874_je3YRE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179692.3556_A5eWY2_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179603.0589_Ty2yGa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177931.2445_REjytU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179381.1971_6eBEty_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1747027433.61_6UzYMa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179408.2452_Azy2Uj_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177950.2793_EBe3AN_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177917.8813_mUvytE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1685593389.6421_XAHana_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179392.1419_yMavUr_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179413.4983_vaJesy_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177922.4407_yhu7AJ_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683959060.7184_AvuQUL_100x100.jpg"
+    ],
+    "network_total_logged": 159,
+    "cookie_keywords": [],
+    "login_hints": 0,
+    "html_length": 444115,
+    "react_hints": {
+      "react_in_html": false,
+      "next_data": false,
+      "nuxt": false,
+      "vue": true
+    }
+  },
+  {
+    "name": "9gag_hot",
+    "url": "https://9gag.com/hot",
+    "errors": [],
+    "title": "9GAG - Headquarters of the Best Funny Memes",
+    "final_url": "https://9gag.com/hot",
+    "initial_dom": {
+      "tag_counts_sample": {
+        "div": 171,
+        "style": 156,
+        "a": 47,
+        "script": 40,
+        "li": 38,
+        "path": 35,
+        "svg": 33,
+        "meta": 32,
+        "g": 32,
+        "img": 25,
+        "link": 16,
+        "iframe": 6
+      },
+      "post_selector_counts": []
+    },
+    "scroll_heights": [
+      813,
+      813,
+      813,
+      813
+    ],
+    "after_scroll_dom": {
+      "tag_counts_sample": {
+        "div": 171,
+        "style": 156,
+        "a": 47,
+        "script": 40,
+        "li": 38,
+        "path": 35,
+        "svg": 33,
+        "meta": 32,
+        "g": 32,
+        "img": 25,
+        "link": 16,
+        "iframe": 6
+      },
+      "post_selector_counts": []
+    },
+    "sample_img_src": [
+      "https://miscmedia-9gag-fun.9cache.com/img/9gag.png",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177904.702_eWU6aP_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177896.0516_u6Y9Ez_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1755494013.0182_BugEgU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1746685976.286_abA7uX_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683178299.2874_je3YRE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179603.0589_Ty2yGa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179692.3556_A5eWY2_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683958069.2788_PA7eVy_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177950.2793_EBe3AN_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1747027433.61_6UzYMa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179381.1971_6eBEty_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177917.8813_mUvytE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177931.2445_REjytU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179392.1419_yMavUr_100x100.jpg"
+    ],
+    "sample_video_src": [],
+    "network_api_samples": [
+      "https://privacy-api.9gag.com/v1/check"
+    ],
+    "network_cdn_samples": [
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/css/gag.css",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/js/vendor.js",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/js/gag.js",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite-logo.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite-potz.png",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/img/sprite-potz-small.png",
+      "https://miscmedia-9gag-fun.9cache.com/img/9gag.png",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1755494013.0182_BugEgU_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1746685976.286_abA7uX_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177904.702_eWU6aP_100x100.jpg",
+      "https://9gag.com/s/fab0aa49/1a66eeb913983b1d7eb5ae0fe69f7980267b620e/static/dist/es8/web/js/comment.js",
+      "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js",
+      "https://cdn.confiant-integrations.net/0RqV_ZzmEuOOPHd_QOGt_iuFLLE/gpt_and_prebid/config.js",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177896.0516_u6Y9Ez_100x100.jpg",
+      "https://cdn.viously.com/js/sdk/boot.js",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179692.3556_A5eWY2_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683178299.2874_je3YRE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179603.0589_Ty2yGa_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177950.2793_EBe3AN_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1747027433.61_6UzYMa_100x100.jpg",
+      "https://cdn.privacy-mgmt.com/unified/4.40.1/gdpr-tcf.27718c8cb9d29947d2c1.bundle.js",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179381.1971_6eBEty_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683177917.8813_mUvytE_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1685593026.5861_YqePyN_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179404.4309_eXYZuQ_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1685593389.6421_XAHana_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683179408.2452_Azy2Uj_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683959060.7184_AvuQUL_100x100.jpg",
+      "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/1683958069.2788_PA7eVy_100x100.jpg"
+    ],
+    "network_total_logged": 134,
+    "cookie_keywords": [],
+    "login_hints": 0,
+    "html_length": 414302,
+    "react_hints": {
+      "react_in_html": true,
+      "next_data": false,
+      "nuxt": false,
+      "vue": true
+    }
+  },
+  {
+    "name": "jebzdzidy_pl",
+    "url": "https://jebzdzidy.pl/",
+    "errors": [],
+    "title": "Jbzd.com.pl - najgorsze obrazki w internecie!",
+    "final_url": "https://jbzd.com.pl/",
+    "initial_dom": {
+      "tag_counts_sample": {
+        "div": 294,
+        "span": 137,
+        "a": 100,
+        "style": 68,
+        "img": 58,
+        "button": 57,
+        "li": 44,
+        "script": 34,
+        "meta": 27,
+        "svg": 27,
+        "use": 24,
+        "path": 23
+      },
+      "post_selector_counts": [
+        {
+          "selector": "article",
+          "count": 41
+        },
+        {
+          "selector": "a[href*='/obr/']",
+          "count": 27
+        }
+      ]
+    },
+    "scroll_heights": [
+      8301,
+      8301,
+      8301,
+      8301
+    ],
+    "after_scroll_dom": {
+      "tag_counts_sample": {
+        "div": 294,
+        "span": 137,
+        "a": 100,
+        "style": 68,
+        "img": 58,
+        "button": 56,
+        "li": 44,
+        "script": 35,
+        "meta": 27,
+        "svg": 27,
+        "use": 24,
+        "path": 23
+      },
+      "post_selector_counts": [
+        {
+          "selector": "article",
+          "count": 41
+        },
+        {
+          "selector": "a[href*='/obr/']",
+          "count": 27
+        }
+      ]
+    },
+    "sample_img_src": [
+      "https://jbzd.com.pl/images/icon-search-filled.svg",
+      "https://jbzd.com.pl/images/icon-megaphone-filled.svg",
+      "https://jbzd.com.pl/images/coins/coin.png",
+      "https://jbzd.com.pl/images/default.jpg",
+      "https://jbzd.com.pl/images/coins/comment_wyp.png",
+      "https://jbzd.com.pl/images/coins/comment_gold.png",
+      "https://jbzd.com.pl/images/coins/comment_silver.png",
+      "https://jbzd.com.pl/images/coins/comment_stone.png",
+      "https://jbzd.com.pl/images/video-age-16.png",
+      "https://jbzd.com.pl/images/coins/btn_coins.png",
+      "https://jbzd.com.pl/images/coins/wyp.png",
+      "https://jbzd.com.pl/images/coins/gold.png",
+      "https://jbzd.com.pl/images/coins/silver.png",
+      "https://jbzd.com.pl/images/coins/stone.png",
+      "https://jbzd.com.pl/images/video-age-18.png"
+    ],
+    "sample_video_src": [
+      "https://i1.jbzd.com.pl/contents/2026/05/m8kXgbMAS7lBMW8e5iGxHoTJ1QQZSPmL.mp4",
+      "https://i1.jbzd.com.pl/contents/2026/05/DH3DfOCqUmNRWzYGFoIQkRgAC4YWzhOo.mp4",
+      "https://i1.jbzd.com.pl/contents/2026/05/0sQSKqEeDns4c7FAPqfXRbbgFf7k50rn.mp4"
+    ],
+    "network_api_samples": [
+      "https://jbzd.com.pl/",
+      "https://jbzd.com.pl/css/app.css?id=58e323bbf2582125dd56",
+      "https://jbzd.com.pl/images/icon-megaphone-filled.svg",
+      "https://jbzd.com.pl/images/icon-search-filled.svg",
+      "https://jbzd.com.pl/sec/sec.js?v=1.2",
+      "https://jbzd.com.pl/images/video-age-16.png",
+      "https://jbzd.com.pl/images/video-age-18.png",
+      "https://jbzd.com.pl/images/default.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/e8Evnf04TgiNrUCVUTV8MkzQmO6DWoZp.jpg",
+      "https://jbzd.com.pl/images/app-store.png",
+      "https://jbzd.com.pl/images/google-play.png",
+      "https://jbzd.com.pl/js/app.js?id=c80eda314384b070de2d",
+      "https://cmp.inmobi.com/choice/9YeDCFjk-GvMp/jbzd.com.pl/choice.js?tag_version=V3",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/TnhKBemd3volaDxvSHHTwazVdwMbH1kl.jpg",
+      "https://cmp.inmobi.com/tcfv2/cmp2.js?referer=jbzd.com.pl",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/SuBSj8Mty9UEtM9bBpnqQ0aHPkcIg9c3.jpg",
+      "https://jbzd.com.pl/fonts/OpenSans-Regular.ttf?d7d5d4588a9f50c99264bc12e4892a7c",
+      "https://i1.jbzd.com.pl/contents/versions/gqTfVrOJIqdNUltPa0D3qF4DRMpdo04f.png",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/gUajyZbYlLXI0XtUf2d8o3AnwPH8CNE4.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/g5zCrjRlu7ja2AsdL1pQgDZ1ZSeRJSgt.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/J9aCTv20uLzdyAoixjjWnGu8di6yTYTA.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/5TX8T9NOenWGwllSq5OrJtNtkfOVwxKB.png",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/Fq0vcFkskHGSjtl26mV8RKpomDABKek9.jpg",
+      "https://jbzd.com.pl/images/sprites.png?7123b82ab0c6168fd70c1005e5cd75e2",
+      "https://jbzd.com.pl/images/lock.png?1c2c6c0e0eadec578f91c4c23cdf5da4",
+      "https://cmp.inmobi.com/us-mspa/v1/purposes-national-en.json",
+      "https://jbzd.com.pl/images/coins/coin.png",
+      "https://cmp.inmobi.com/google-basic-consent/v1/purposes-pl.json",
+      "https://i1.jbzd.com.pl/users/small/pm6PKljoGxcBhYnDtLXdgQF0b0P1WVX7.jpg",
+      "https://jbzd.com.pl/images/coins/comment_wyp.png"
+    ],
+    "network_cdn_samples": [
+      "https://cdn.jsdelivr.net/gh/prebid/currency-file@1/latest.json?date=20260524",
+      "https://cdn.plyr.io/3.6.1/plyr.svg",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645895868&d=7147&wsc=00&typ=embed&mobile=0&c=43",
+      "https://cdn.onnetwork.tv/js/player90/embed.min.js?s=1779448543",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645896151&d=7147&wsc=00&typ=embed&mobile=0&c=47",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645896154&d=7147&wsc=00&typ=embed&mobile=0&c=40",
+      "https://cdn.onnetwork.tv/css/player86.css?s=1779259530",
+      "https://cdn.onnetwork.tv/css/roboto.css",
+      "https://www.gstatic.com/recaptcha/releases/Br0hYqpfWeFzYCAXLD4UuCIV/recaptcha__pl.js",
+      "https://cdn.onnetwork.tv/js/player86/player_utils.js?s=1779259800",
+      "https://cdn.jsdelivr.net/npm/hls.js@1.6.10/dist/hls.min.js",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645896288&d=7147&wsc=00&typ=embed&mobile=0&c=44",
+      "https://cdn.onnetwork.tv/js/player86/player.js?s=1779259800",
+      "https://cdn.onnetwork.tv/js/prebid10.25.0.2.js",
+      "https://static.servg1.net/m.js",
+      "https://mc.yandex.com/watch/49064765/1?wmode=7&page-url=https%3A%2F%2Fjbzd.com.pl%2F&charset=utf-8&uah=chu%0A%22Not%3AA-Brand%22%3Bv%3D%2299%22%2C%22Google%20Chrome%22%3Bv%3D%22145%22%2C%22Chromium%22%3Bv%3D%22145%22%0Acha%0Ax86%0Achb%0A64%0Achf%0A145.0.7632.160%0Achl%0A%22Not%3AA-Brand%22%3Bv%3D%2299.0.0.0%22%2C%22Google%20Chrome%22%3Bv%3D%22145.0.7632.160%22%2C%22Chromium%22%3Bv%3D%22145.0.7632.160%22%0Achm%0A%3F0%0Achp%0AWindows%0Achv%0A19.0.0&browser-info=pv%3A1%3Avf%3Apudvqnsfv62y3npq3237otj0noa8r%3Afu%3A0%3Aen%3Autf-8%3Ala%3Apl-PL%3Av%3A2511%3Acn%3A1%3Adp%3A0%3Als%3A604110299195%3Ahid%3A879813049%3Az%3A120%3Ai%3A20260524200455%3Aet%3A1779645896%3Ac%3A1%3Arn%3A515531904%3Arqn%3A1%3Au%3A1779645896926758492%3Aw%3A1409x753%3As%3A800x600x24%3Ask%3A1%3Afp%3A900%3Awv%3A2%3Ads%3A3%2C74%2C70%2C1%2C132%2C0%2C%2C633%2C0%2C%2C%2C%2C915%3Aco%3A0%3Ahdl%3A1%3Acpf%3A1%3Ans%3A1779645894954%3Arqnl%3A1%3Ast%3A1779645896%3At%3AJbzd.com.pl%20-%20najgorsze%20obrazki%20w%20internecie%21&t=clt%28634%29gdpr%2814%29clc%280-0-0%29rqnt%281%29aw%281%29rcm%281%29cdl%28na%29eco%2842271232%29ti%281%29&redirnss=1",
+      "https://static.servg1.net/ob.js",
+      "https://cdn.onnetwork.tv/js/player86/player_prebidm.js?s=1779259800",
+      "https://cdn.onnetwork.tv/js/player86/player_gemius.js?s=1779259800",
+      "https://cdn.onnetwork.tv/js/player86/player_brandings.js?s=1779259800",
+      "https://cdn.onnetwork.tv/cnt/a_cnte.png?ts=1779645896454&event=videoset&typ=embed&playerType=0&w=7147&p=1523&apll=1523&g=0&v=279664&iap=3&ap=3&cap=3&mobile=0&muted=1&pls=1&playerVisible=0&vnb=0&videosstarted=0&co=2&adblock=0&abm=0&prebidad=0&podsize=1&pod=0&ppos=0&vc=0&vs=0&tas=0&vas=0&iabct=0&ampsrc=0&ADL=0&url=jbzd.com.pl",
+      "https://cdn.onnetwork.tv/cnt/a_cnti.png?ts=1779645896461&event=plimpression&d=7147&vs=0&aps=3&playerVisible=0&plist=1523&widget=0&initap=3&currap=3&ab=0&cbs=1&co=0&vc=0&pod=0&ppos=0&muted=1&mobile=0&lls=0&acount=0",
+      "https://cdnt.onnetwork.tv/poster/2/7/279664_1.jpg",
+      "https://cdn.onnetwork.tv/img/black2.mp4",
+      "https://cdn.onnetwork.tv/cnt/a_cntm.png?ts=1779645896463&i=279664&d=7147&wsc=ar&plist=1523&widget=0&initap=3&currap=3&ab=0&cbs=1&co=0&vc=0&pod=0&ppos=0&muted=1&mobile=0&lls=0&typ=embed&ap=3&vs=303",
+      "https://cdn.onnetwork.tv/cnt/a_cnte.png?ts=1779645896463&event=playerimpression&typ=embed&playerType=0&w=7147&p=1523&apll=1523&g=0&v=279664&iap=3&ap=3&cap=3&mobile=0&muted=1&pls=1&playerVisible=0&vnb=0&videosstarted=0&co=2&adblock=0&abm=0&prebidad=0&podsize=1&pod=0&ppos=0&vc=0&vs=0&tas=0&vas=0&iabct=0&ampsrc=0&ADL=15&url=jbzd.com.pl",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645896463&d=7147&wsc=ar&typ=embed&mobile=0&c=45",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645896463&d=7147&wsc=ar&typ=embed&mobile=0&c=132",
+      "https://jscdn.greeter.me/jbzd.com.pl-noellestickyads.js",
+      "https://static.servg1.net/ophb.js"
+    ],
+    "network_total_logged": 305,
+    "cookie_keywords": [
+      "cookie"
+    ],
+    "login_hints": 4,
+    "html_length": 270426,
+    "react_hints": {
+      "react_in_html": false,
+      "next_data": false,
+      "nuxt": false,
+      "vue": true
+    }
+  },
+  {
+    "name": "jbzd_home",
+    "url": "https://jbzd.com.pl/",
+    "errors": [],
+    "title": "Jbzd.com.pl - najgorsze obrazki w internecie!",
+    "final_url": "https://jbzd.com.pl/",
+    "initial_dom": {
+      "tag_counts_sample": {
+        "div": 299,
+        "span": 137,
+        "a": 104,
+        "style": 68,
+        "button": 56,
+        "img": 48,
+        "li": 44,
+        "script": 34,
+        "meta": 27,
+        "svg": 27,
+        "use": 24,
+        "path": 23
+      },
+      "post_selector_counts": [
+        {
+          "selector": "article",
+          "count": 41
+        },
+        {
+          "selector": "a[href*='/obr/']",
+          "count": 31
+        }
+      ]
+    },
+    "scroll_heights": [
+      8887,
+      8887,
+      8887,
+      8887
+    ],
+    "after_scroll_dom": {
+      "tag_counts_sample": {
+        "div": 300,
+        "span": 135,
+        "a": 104,
+        "style": 68,
+        "button": 56,
+        "img": 48,
+        "li": 44,
+        "script": 35,
+        "meta": 27,
+        "svg": 27,
+        "use": 24,
+        "path": 23
+      },
+      "post_selector_counts": [
+        {
+          "selector": "article",
+          "count": 41
+        },
+        {
+          "selector": "a[href*='/obr/']",
+          "count": 31
+        }
+      ]
+    },
+    "sample_img_src": [
+      "https://jbzd.com.pl/images/icon-search-filled.svg",
+      "https://jbzd.com.pl/images/icon-megaphone-filled.svg",
+      "https://jbzd.com.pl/images/coins/coin.png",
+      "https://jbzd.com.pl/images/default.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/ydYM2HmuQmcwcNJsJXPL2ThTQGIkbSQ7.jpeg",
+      "https://jbzd.com.pl/images/coins/btn_coins.png",
+      "https://jbzd.com.pl/images/coins/wyp.png",
+      "https://jbzd.com.pl/images/coins/gold.png",
+      "https://jbzd.com.pl/images/coins/silver.png",
+      "https://jbzd.com.pl/images/coins/stone.png",
+      "https://jbzd.com.pl/images/coins/comment_silver.png",
+      "https://jbzd.com.pl/images/coins/comment_stone.png",
+      "https://i1.jbzd.com.pl/users/small/JwvZIPnOuO9zCDBw9UfkcwZEQ5KLk3T3.jpg",
+      "https://jbzd.com.pl/images/coins/comment_wyp.png",
+      "https://jbzd.com.pl/images/coins/comment_gold.png"
+    ],
+    "sample_video_src": [
+      "https://i1.jbzd.com.pl/contents/2026/05/VpwUNCEFLM2CdfyZz1j8jexwoIzdNYEg.mp4",
+      "https://i1.jbzd.com.pl/contents/2026/05/m8kXgbMAS7lBMW8e5iGxHoTJ1QQZSPmL.mp4",
+      "https://i1.jbzd.com.pl/contents/2026/05/DH3DfOCqUmNRWzYGFoIQkRgAC4YWzhOo.mp4"
+    ],
+    "network_api_samples": [
+      "https://jbzd.com.pl/",
+      "https://jbzd.com.pl/css/app.css?id=58e323bbf2582125dd56",
+      "https://jbzd.com.pl/sec/sec.js?v=1.2",
+      "https://jbzd.com.pl/images/icon-search-filled.svg",
+      "https://jbzd.com.pl/images/icon-megaphone-filled.svg",
+      "https://jbzd.com.pl/images/video-age-16.png",
+      "https://jbzd.com.pl/images/video-age-18.png",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/ydYM2HmuQmcwcNJsJXPL2ThTQGIkbSQ7.jpeg",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/e8Evnf04TgiNrUCVUTV8MkzQmO6DWoZp.jpg",
+      "https://jbzd.com.pl/images/default.jpg",
+      "https://jbzd.com.pl/images/app-store.png",
+      "https://jbzd.com.pl/images/google-play.png",
+      "https://i1.jbzd.com.pl/contents/versions/gqTfVrOJIqdNUltPa0D3qF4DRMpdo04f.png",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/SuBSj8Mty9UEtM9bBpnqQ0aHPkcIg9c3.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/normal/TnhKBemd3volaDxvSHHTwazVdwMbH1kl.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/gUajyZbYlLXI0XtUf2d8o3AnwPH8CNE4.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/g5zCrjRlu7ja2AsdL1pQgDZ1ZSeRJSgt.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/J9aCTv20uLzdyAoixjjWnGu8di6yTYTA.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/Fq0vcFkskHGSjtl26mV8RKpomDABKek9.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/small/5TX8T9NOenWGwllSq5OrJtNtkfOVwxKB.png",
+      "https://cmp.inmobi.com/choice/9YeDCFjk-GvMp/jbzd.com.pl/choice.js?tag_version=V3",
+      "https://jbzd.com.pl/js/app.js?id=c80eda314384b070de2d",
+      "https://cmp.inmobi.com/tcfv2/cmp2.js?referer=jbzd.com.pl",
+      "https://jbzd.com.pl/fonts/OpenSans-Regular.ttf?d7d5d4588a9f50c99264bc12e4892a7c",
+      "https://jbzd.com.pl/images/sprites.png?7123b82ab0c6168fd70c1005e5cd75e2",
+      "https://jbzd.com.pl/images/lock.png?1c2c6c0e0eadec578f91c4c23cdf5da4",
+      "https://i1.jbzd.com.pl/users/small/JwvZIPnOuO9zCDBw9UfkcwZEQ5KLk3T3.jpg",
+      "https://i1.jbzd.com.pl/contents/2026/05/VpwUNCEFLM2CdfyZz1j8jexwoIzdNYEg.mp4",
+      "https://jbzd.com.pl/images/coins/coin.png",
+      "https://jbzd.com.pl/images/coins/comment_silver.png"
+    ],
+    "network_cdn_samples": [
+      "https://cdn.jsdelivr.net/gh/prebid/currency-file@1/latest.json?date=20260524",
+      "https://cdn.plyr.io/3.6.1/plyr.svg",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923196&d=7147&wsc=00&typ=embed&mobile=0&c=43",
+      "https://cdn.onnetwork.tv/js/player90/embed.min.js?s=1779448543",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923417&d=7147&wsc=00&typ=embed&mobile=0&c=47",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923420&d=7147&wsc=00&typ=embed&mobile=0&c=40",
+      "https://www.gstatic.com/recaptcha/releases/Br0hYqpfWeFzYCAXLD4UuCIV/recaptcha__pl.js",
+      "https://mc.yandex.com/sync_cookie_image_decide?cid=49064765&scid=cb71e901-0e9d-a01f-f039-4e1bbcff3e78&token=11041.OW4HoBrdMnfoXIQiVzX67wlbtsebq9yQC2qBf3PMPB6B2QaMkSmU8RFIjAXXpWloR5ywGa4YHfSkZOfGxrn3CqPowHR21njOuPQj1uSHbqs%2C.aCCoFL51ocqoCUOvmpbuwbejmO0%2C",
+      "https://cdn.onnetwork.tv/css/player86.css?s=1779259530",
+      "https://cdn.onnetwork.tv/css/roboto.css",
+      "https://cdn.onnetwork.tv/js/player86/player_utils.js?s=1779259800",
+      "https://cdn.jsdelivr.net/npm/hls.js@1.6.10/dist/hls.min.js",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923598&d=7147&wsc=00&typ=embed&mobile=0&c=44",
+      "https://mc.yandex.com/watch/49064765/1?wmode=7&page-url=https%3A%2F%2Fjbzd.com.pl%2F&charset=utf-8&uah=chu%0A%22Not%3AA-Brand%22%3Bv%3D%2299%22%2C%22Google%20Chrome%22%3Bv%3D%22145%22%2C%22Chromium%22%3Bv%3D%22145%22%0Acha%0Ax86%0Achb%0A64%0Achf%0A145.0.7632.160%0Achl%0A%22Not%3AA-Brand%22%3Bv%3D%2299.0.0.0%22%2C%22Google%20Chrome%22%3Bv%3D%22145.0.7632.160%22%2C%22Chromium%22%3Bv%3D%22145.0.7632.160%22%0Achm%0A%3F0%0Achp%0AWindows%0Achv%0A19.0.0&browser-info=pv%3A1%3Avf%3Apudvqnsfv62y3npq3237otj0noa8r%3Afu%3A0%3Aen%3Autf-8%3Ala%3Apl-PL%3Av%3A2511%3Acn%3A1%3Adp%3A0%3Als%3A320618762872%3Ahid%3A818186381%3Az%3A120%3Ai%3A20260524200523%3Aet%3A1779645923%3Ac%3A1%3Arn%3A363909152%3Arqn%3A1%3Au%3A1779645923877290227%3Aw%3A1409x753%3As%3A800x600x24%3Ask%3A1%3Afp%3A696%3Awv%3A2%3Ads%3A0%2C75%2C70%2C0%2C0%2C0%2C%2C552%2C1%2C%2C%2C%2C698%3Aco%3A0%3Ahdl%3A1%3Acpf%3A1%3Ans%3A1779645922498%3Aadb%3A2%3Arqnl%3A1%3Ast%3A1779645924%3At%3AJbzd.com.pl%20-%20najgorsze%20obrazki%20w%20internecie%21&t=clt%28548%29gdpr%2814%29clc%280-0-0%29rqnt%281%29aw%281%29rcm%281%29cdl%28na%29eco%2842271232%29ti%281%29&redirnss=1",
+      "https://cdn.onnetwork.tv/js/prebid10.25.0.2.js",
+      "https://cdn.onnetwork.tv/js/player86/player.js?s=1779259800",
+      "https://cdn.onnetwork.tv/js/player86/player_prebidm.js?s=1779259800",
+      "https://cdn.onnetwork.tv/js/player86/player_brandings.js?s=1779259800",
+      "https://cdn.onnetwork.tv/js/player86/player_gemius.js?s=1779259800",
+      "https://cdn.onnetwork.tv/cnt/a_cnte.png?ts=1779645923748&event=videoset&typ=embed&playerType=0&w=7147&p=1523&apll=1523&g=0&v=279664&iap=3&ap=3&cap=3&mobile=0&muted=1&pls=1&playerVisible=0&vnb=0&videosstarted=0&co=2&adblock=0&abm=0&prebidad=0&podsize=1&pod=0&ppos=0&vc=0&vs=0&tas=0&vas=0&iabct=0&ampsrc=0&ADL=0&url=jbzd.com.pl",
+      "https://cdn.onnetwork.tv/cnt/a_cnti.png?ts=1779645923755&event=plimpression&d=7147&vs=0&aps=3&playerVisible=0&plist=1523&widget=0&initap=3&currap=3&ab=0&cbs=1&co=0&vc=0&pod=0&ppos=0&muted=1&mobile=0&lls=0&acount=0",
+      "https://cdn.onnetwork.tv/img/black2.mp4",
+      "https://cdn.onnetwork.tv/cnt/a_cntm.png?ts=1779645923757&i=279664&d=7147&wsc=ar&plist=1523&widget=0&initap=3&currap=3&ab=0&cbs=1&co=0&vc=0&pod=0&ppos=0&muted=1&mobile=0&lls=0&typ=embed&ap=3&vs=303",
+      "https://cdn.onnetwork.tv/cnt/a_cnte.png?ts=1779645923757&event=playerimpression&typ=embed&playerType=0&w=7147&p=1523&apll=1523&g=0&v=279664&iap=3&ap=3&cap=3&mobile=0&muted=1&pls=1&playerVisible=0&vnb=0&videosstarted=0&co=2&adblock=0&abm=0&prebidad=0&podsize=1&pod=0&ppos=0&vc=0&vs=0&tas=0&vas=0&iabct=0&ampsrc=0&ADL=15&url=jbzd.com.pl",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923757&d=7147&wsc=ar&typ=embed&mobile=0&c=45",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923757&d=7147&wsc=ar&typ=embed&mobile=0&c=132",
+      "https://cdnt.onnetwork.tv/poster/2/7/279664_1.jpg",
+      "https://cdn.jsdelivr.net/gh/prebid/currency-file@1/latest.json",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923786&d=7147&wsc=ar&typ=embed&mobile=0&c=90",
+      "https://cdn.onnetwork.tv/cnt/a_cntg.png?ts=1779645923786&d=7147&wsc=ar&typ=embed&mobile=0&c=91"
+    ],
+    "network_total_logged": 305,
+    "cookie_keywords": [
+      "cookie"
+    ],
+    "login_hints": 4,
+    "html_length": 271496,
+    "react_hints": {
+      "react_in_html": false,
+      "next_data": false,
+      "nuxt": false,
+      "vue": true
+    }
+  },
+  {
+    "name": "jbzd_week",
+    "url": "https://jbzd.com.pl/tydzien",
+    "errors": [],
+    "title": "Jbzd.com.pl - najgorsze obrazki w internecie!",
+    "final_url": "https://jbzd.com.pl/tydzien",
+    "initial_dom": {
+      "tag_counts_sample": {
+        "div": 131,
+        "a": 84,
+        "li": 44,
+        "style": 24,
+        "meta": 21,
+        "span": 15,
+        "script": 14,
+        "ul": 12,
+        "input": 8,
+        "img": 8,
+        "label": 4,
+        "iframe": 3
+      },
+      "post_selector_counts": []
+    },
+    "scroll_heights": [
+      748,
+      748,
+      748,
+      748
+    ],
+    "after_scroll_dom": {
+      "tag_counts_sample": {
+        "div": 131,
+        "a": 84,
+        "li": 44,
+        "style": 24,
+        "meta": 21,
+        "span": 15,
+        "script": 14,
+        "ul": 12,
+        "input": 8,
+        "img": 8,
+        "label": 4,
+        "iframe": 3
+      },
+      "post_selector_counts": []
+    },
+    "sample_img_src": [
+      "https://jbzd.com.pl/images/icon-search-filled.svg",
+      "https://jbzd.com.pl/images/icon-megaphone-filled.svg",
+      "https://jbzd.com.pl/images/coins/coin.png",
+      "https://jbzd.com.pl/images/404.png",
+      "https://jbzd.com.pl/images/app-store.png",
+      "https://jbzd.com.pl/images/google-play.png"
+    ],
+    "sample_video_src": [],
+    "network_api_samples": [
+      "https://jbzd.com.pl/tydzien",
+      "https://jbzd.com.pl/images/icon-search-filled.svg",
+      "https://jbzd.com.pl/css/app.css?id=58e323bbf2582125dd56",
+      "https://jbzd.com.pl/sec/sec.js?v=1.2",
+      "https://jbzd.com.pl/images/icon-megaphone-filled.svg",
+      "https://jbzd.com.pl/images/404.png",
+      "https://jbzd.com.pl/images/app-store.png",
+      "https://jbzd.com.pl/images/google-play.png",
+      "https://jbzd.com.pl/images/sprites.png?7123b82ab0c6168fd70c1005e5cd75e2",
+      "https://jbzd.com.pl/js/app.js?id=c80eda314384b070de2d",
+      "https://jbzd.com.pl/fonts/OpenSans-Regular.ttf?d7d5d4588a9f50c99264bc12e4892a7c",
+      "https://jbzd.com.pl/fonts/vendor/font-awesome/fontawesome-webfont.woff2?af7ae505a9eed503f8b8e6982036873e",
+      "https://jbzd.com.pl/fonts/OpenSans-Bold.ttf?f5331cb6372b6c0d8baf2dd7e200498c",
+      "https://www.facebook.com/x/oauth/status?client_id=685390454864151&input_token&origin=1&redirect_uri=https%3A%2F%2Fjbzd.com.pl%2Ftydzien&sdk=joey&wants_cookie_data=false",
+      "https://jbzd.com.pl/images/coins/coin.png",
+      "https://mc.yandex.com/watch/49064765/1?wmode=7&page-url=https%3A%2F%2Fjbzd.com.pl%2Ftydzien&charset=utf-8&uah=chu%0A%22Not%3AA-Brand%22%3Bv%3D%2299%22%2C%22Google%20Chrome%22%3Bv%3D%22145%22%2C%22Chromium%22%3Bv%3D%22145%22%0Acha%0Ax86%0Achb%0A64%0Achf%0A145.0.7632.160%0Achl%0A%22Not%3AA-Brand%22%3Bv%3D%2299.0.0.0%22%2C%22Google%20Chrome%22%3Bv%3D%22145.0.7632.160%22%2C%22Chromium%22%3Bv%3D%22145.0.7632.160%22%0Achm%0A%3F0%0Achp%0AWindows%0Achv%0A19.0.0&browser-info=pv%3A1%3Avf%3Apudvqnsfv62y3npq3237otj0noa8r%3Afu%3A0%3Aen%3Autf-8%3Ala%3Apl-PL%3Av%3A2511%3Acn%3A1%3Adp%3A0%3Als%3A1013710081904%3Ahid%3A200892036%3Az%3A120%3Ai%3A20260524200550%3Aet%3A1779645950%3Ac%3A1%3Arn%3A225062564%3Arqn%3A1%3Au%3A1779645950305428429%3Aw%3A1409x753%3As%3A800x600x24%3Ask%3A1%3Afp%3A288%3Awv%3A2%3Ads%3A1%2C74%2C59%2C1%2C1%2C0%2C%2C347%2C1%2C%2C%2C%2C483%3Aco%3A0%3Ahdl%3A1%3Acpf%3A1%3Ans%3A1779645949810%3Aadb%3A2%3Arqnl%3A1%3Ast%3A1779645951%3At%3AJbzd.com.pl%20-%20najgorsze%20obrazki%20w%20internecie%21&t=clt%28348%29gdpr%2814%29clc%280-0-0%29rqnt%281%29aw%281%29rcm%281%29cdl%28na%29eco%2842271232%29ti%281%29&redirnss=1",
+      "https://jbzd.com.pl/images/favicon.ico",
+      "https://mc.yandex.com/watch/49064765?page-url=https%3A%2F%2Fjbzd.com.pl%2Ftydzien&charset=utf-8&hidv2=2825584544420200588&hittoken=1779645949_42ccb629567b029f96ac4fcac63313901363d95ebae494a314254e5b5027ebb4&browser-info=nb%3A1%3Acl%3A619%3Aar%3A1%3Avf%3Apudvqnsfv62y3npq3237otj0noa8r%3Afu%3A0%3Aen%3Autf-8%3Ala%3Apl-PL%3Av%3A2511%3Acn%3A1%3Adp%3A1%3Als%3A1013710081904%3Ahid%3A200892036%3Az%3A120%3Ai%3A20260524200605%3Aet%3A1779645965%3Ac%3A1%3Arn%3A277555011%3Arqn%3A2%3Au%3A1779645950305428429%3Aw%3A1409x753%3As%3A800x600x24%3Ask%3A1%3Awv%3A2%3Ads%3A%2C%2C%2C%2C%2C%2C%2C%2C%2C1219%2C1219%2C0%2C%3Aco%3A0%3Ahdl%3A1%3Acpf%3A1%3Aeu%3A1%3Ans%3A1779645949810%3Aadb%3A2%3Arqnl%3A1%3Ast%3A1779645965&t=gdpr(14)clc(0-0-0)rqnt(2)aw(1)rcm(1)ecs(0)csu(0)cdl(na)eco(42271232)prs(2)wss(2)w2s(0)evt(620)ti(0)&force-urlencoded=1"
+    ],
+    "network_cdn_samples": [
+      "https://www.gstatic.com/recaptcha/releases/Br0hYqpfWeFzYCAXLD4UuCIV/recaptcha__pl.js",
+      "https://mc.yandex.com/watch/49064765/1?wmode=7&page-url=https%3A%2F%2Fjbzd.com.pl%2Ftydzien&charset=utf-8&uah=chu%0A%22Not%3AA-Brand%22%3Bv%3D%2299%22%2C%22Google%20Chrome%22%3Bv%3D%22145%22%2C%22Chromium%22%3Bv%3D%22145%22%0Acha%0Ax86%0Achb%0A64%0Achf%0A145.0.7632.160%0Achl%0A%22Not%3AA-Brand%22%3Bv%3D%2299.0.0.0%22%2C%22Google%20Chrome%22%3Bv%3D%22145.0.7632.160%22%2C%22Chromium%22%3Bv%3D%22145.0.7632.160%22%0Achm%0A%3F0%0Achp%0AWindows%0Achv%0A19.0.0&browser-info=pv%3A1%3Avf%3Apudvqnsfv62y3npq3237otj0noa8r%3Afu%3A0%3Aen%3Autf-8%3Ala%3Apl-PL%3Av%3A2511%3Acn%3A1%3Adp%3A0%3Als%3A1013710081904%3Ahid%3A200892036%3Az%3A120%3Ai%3A20260524200550%3Aet%3A1779645950%3Ac%3A1%3Arn%3A225062564%3Arqn%3A1%3Au%3A1779645950305428429%3Aw%3A1409x753%3As%3A800x600x24%3Ask%3A1%3Afp%3A288%3Awv%3A2%3Ads%3A1%2C74%2C59%2C1%2C1%2C0%2C%2C347%2C1%2C%2C%2C%2C483%3Aco%3A0%3Ahdl%3A1%3Acpf%3A1%3Ans%3A1779645949810%3Aadb%3A2%3Arqnl%3A1%3Ast%3A1779645951%3At%3AJbzd.com.pl%20-%20najgorsze%20obrazki%20w%20internecie%21&t=clt%28348%29gdpr%2814%29clc%280-0-0%29rqnt%281%29aw%281%29rcm%281%29cdl%28na%29eco%2842271232%29ti%281%29&redirnss=1"
+    ],
+    "network_total_logged": 28,
+    "cookie_keywords": [],
+    "login_hints": 1,
+    "html_length": 87815,
+    "react_hints": {
+      "react_in_html": false,
+      "next_data": false,
+      "nuxt": false,
+      "vue": true
+    }
+  }
+]

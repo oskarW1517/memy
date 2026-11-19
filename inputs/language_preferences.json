@@ -1,0 +1,9 @@
+{
+  "supported_languages": ["pl", "en"],
+  "default_detect": true,
+  "account_profiles": {
+    "persona-1": {
+      "preferred_languages": ["pl", "en"]
+    }
+  }
+}

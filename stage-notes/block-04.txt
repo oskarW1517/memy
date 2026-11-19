@@ -1,0 +1,35 @@
+BLOCK 04 — jebzdzidy / JBZD scraper
+====================================
+
+WHAT WAS BUILT
+--------------
+
+modules/scraper/jebzdzidy/
+  selectors.py       — DOM/URL constants (jbzd.com.pl canonical)
+  extractors.py      — stage 1 feed discovery + stage 2 post-page extraction
+  normalizers.py     — PostPageExtraction → SourceMetadata
+  media_resolver.py  — small→normal, mp4, host filtering
+  downloader.py      — canonical resolution + allowlisted stream download
+  feed.py            — JebzdzidyFeedIterator (scroll + dedupe)
+  scraper.py         — JebzdzidyScraper orchestrator
+
+Integration:
+  — ConsentHandler before feed (InMobi CMP on JBZD)
+  — Two-stage: FeedPostRef → extract_post_page → download
+  — Snapshots: source_metadata, media_resolution, source_fidelity, observability
+  — Pipeline stage: scraped (no OCR/embeddings)
+  — launcher: python launcher.py scrape jebzdzidy
+
+Canonical URL: https://jbzd.com.pl/ (jebzdzidy.pl redirects)
+top_weekly V1: home feed `/` until dedicated weekly filter URL confirmed
+
+tests/test_block4_jebzdzidy.py
+
+PLAN FOR BLOCK 05 — Media sanitizer + validation
+------------------------------------------------
+- EXIF strip, magic-byte re-verify on disk
+- Move sanitized copies to data/media/sanitized/
+- Advance pipeline stage scraped → sanitized
+- Reuse host allowlists; no OCR/embeddings yet
+
+STOP — wait for confirmation before Block 5.

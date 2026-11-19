@@ -1,0 +1,102 @@
+"""Block 3 — 9gag parser, normalizer, feed dedupe tests."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from modules.scraper.metadata.source_schema import SourceMetadata
+from modules.scraper.ninegag.extractors import RawPostData, discover_feed_items
+from modules.scraper.ninegag.feed import NineGagFeedIterator
+from modules.scraper.ninegag.normalizers import build_meme_id, normalize_post
+from modules.scraper.platforms.registry import get_platform_capabilities
+from modules.scraper.snapshots import write_scrape_snapshot
+
+
+class Block3NineGagNormalizerTests(unittest.TestCase):
+    def test_build_meme_id(self) -> None:
+        self.assertTrue(build_meme_id("9gag", "abc123").startswith("9gag_"))
+
+    def test_normalize_post_source_only_fields(self) -> None:
+        raw = RawPostData(
+            post_id="abc123",
+            source_url="https://9gag.com/gag/abc123",
+            media_url="https://img-9gag-fun.9cache.com/photo.jpg",
+            media_type="image",
+            title="Test meme",
+            author_username="memer",
+            likes_count=100,
+            comments_count=5,
+            platform_tags=["funny"],
+            outer_html="<article></article>",
+        )
+        source = normalize_post(raw, scrape_mode="top_weekly")
+        self.assertEqual(source.platform, "9gag")
+        self.assertEqual(source.likes_count, 100)
+        self.assertNotIn("ocr_text", source.to_dict())
+
+
+class Block3FeedDedupeTests(unittest.TestCase):
+    def test_feed_iterator_dedupes_and_respects_limit(self) -> None:
+        driver = MagicMock()
+
+        with patch(
+            "modules.scraper.ninegag.feed.discover_feed_items",
+            side_effect=[
+                [
+                    type("I", (), {"post_id": "p1", "source_url": None})(),
+                    type("I", (), {"post_id": "p2", "source_url": None})(),
+                ],
+                [
+                    type("I", (), {"post_id": "p1", "source_url": None})(),
+                    type("I", (), {"post_id": "p3", "source_url": None})(),
+                ],
+                [],
+            ],
+        ), patch("modules.scraper.ninegag.feed.random_sleep"), patch(
+            "modules.scraper.ninegag.feed.smooth_scroll"
+        ), patch("modules.scraper.ninegag.feed.idle_pause"):
+            collected = list(
+                NineGagFeedIterator(driver, limit=3, max_scroll_rounds=3)
+            )
+
+        self.assertEqual(collected, ["p1", "p2", "p3"])
+
+
+class Block3SnapshotTests(unittest.TestCase):
+    def test_write_scrape_snapshot_files(self) -> None:
+        source = SourceMetadata(
+            meme_id="9gag_test1",
+            platform="9gag",
+            source_url="https://9gag.com/gag/test1",
+            original_post_id="test1",
+            media_url="https://example.com/a.jpg",
+            media_type="image",
+            scrape_mode="trending",
+            scraped_at="2026-05-24T12:00:00+00:00",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch(
+                "modules.scraper.snapshots.scrape_snapshots_dir",
+                return_value=Path(tmp).joinpath("9gag", "9gag_test1"),
+            ):
+                paths = write_scrape_snapshot(source, page_html="<html/>")
+
+            self.assertTrue(paths.source_metadata_json.is_file())
+            data = json.loads(paths.source_metadata_json.read_text(encoding="utf-8"))
+            self.assertEqual(data["original_post_id"], "test1")
+            self.assertTrue(paths.page_html_gz.is_file())
+
+
+class Block3PlatformCapabilitiesTests(unittest.TestCase):
+    def test_ninegag_capabilities(self) -> None:
+        caps = get_platform_capabilities("9gag")
+        self.assertTrue(caps.supports_video)
+        self.assertFalse(caps.requires_login)
+
+
+if __name__ == "__main__":
+    unittest.main()

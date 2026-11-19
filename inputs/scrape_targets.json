@@ -1,0 +1,20 @@
+{
+  "targets": [
+    {
+      "platform": "9gag",
+      "enabled": true,
+      "mode": "top_weekly",
+      "limit": 10,
+      "persona_id": "persona-1",
+      "notes": "Scrape top 10 weekly memes; skip already-downloaded posts"
+    },
+    {
+      "platform": "jebzdzidy",
+      "enabled": true,
+      "mode": "top_weekly",
+      "limit": 10,
+      "persona_id": "persona-1",
+      "notes": "Scrape top 10 weekly memes; skip already-downloaded posts"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "upload": {
+    "enabled": false,
+    "notes": "Upload automation is future scope (V2). Placeholder for uploader module."
+  }
+}

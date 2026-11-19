@@ -1,0 +1,215 @@
+"""
+9gag feed and post parsing — uses selectors only, no business logic.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+from urllib.parse import urljoin
+
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
+from selenium.webdriver.common.by import By
+
+from modules.scraper.ninegag import selectors as S
+
+if TYPE_CHECKING:
+    from selenium.webdriver.remote.webdriver import WebDriver
+    from selenium.webdriver.remote.webelement import WebElement
+
+_GAG_ID_RE = re.compile(r"/gag/(?:a)?([A-Za-z0-9]+)")
+_DIGITS_RE = re.compile(r"\d+")
+
+
+@dataclass
+class RawFeedItem:
+    post_id: str
+    source_url: str | None
+
+
+@dataclass
+class RawPostData:
+    post_id: str
+    source_url: str
+    media_url: str
+    media_type: str
+    title: str | None
+    author_username: str | None
+    likes_count: int | None
+    comments_count: int | None
+    platform_tags: list[str]
+    outer_html: str
+
+
+def feed_url_for_mode(mode: str) -> str:
+    key = mode.strip().lower().replace("-", "_")
+    return S.FEED_URLS.get(key, S.FEED_URLS["trending"])
+
+
+def _first_text(element: WebElement, css_list: tuple[str, ...]) -> str | None:
+    for css in css_list:
+        try:
+            child = element.find_element(By.CSS_SELECTOR, css)
+            text = (child.text or child.get_attribute("textContent") or "").strip()
+            if text:
+                return text
+        except NoSuchElementException:
+            continue
+    return None
+
+
+def _parse_count(text: str | None) -> int | None:
+    if not text:
+        return None
+    match = _DIGITS_RE.search(text.replace(",", ""))
+    return int(match.group()) if match else None
+
+
+def _extract_post_id(element: WebElement) -> str | None:
+    attr = element.get_attribute(S.POST_ID_ATTR)
+    if attr:
+        return str(attr).strip()
+    for css in S.POST_LINK_SELECTORS:
+        try:
+            link = element.find_element(By.CSS_SELECTOR, css)
+            href = link.get_attribute("href") or ""
+            match = _GAG_ID_RE.search(href)
+            if match:
+                return match.group(1)
+        except NoSuchElementException:
+            continue
+    return None
+
+
+def discover_feed_items(driver: WebDriver) -> list[RawFeedItem]:
+    """Parse currently visible feed cards (caller handles scroll + dedupe)."""
+    items: list[RawFeedItem] = []
+    seen: set[str] = set()
+
+    for css in S.FEED_POST_ROOT_SELECTORS:
+        try:
+            elements = driver.find_elements(By.CSS_SELECTOR, css)
+        except Exception:
+            elements = []
+
+        for element in elements:
+            try:
+                post_id = _extract_post_id(element)
+                if not post_id or post_id in seen:
+                    continue
+                seen.add(post_id)
+                source_url = None
+                for link_css in S.POST_LINK_SELECTORS:
+                    try:
+                        href = element.find_element(
+                            By.CSS_SELECTOR, link_css
+                        ).get_attribute("href")
+                        if href:
+                            source_url = urljoin("https://9gag.com", href)
+                            break
+                    except NoSuchElementException:
+                        continue
+                items.append(RawFeedItem(post_id=post_id, source_url=source_url))
+            except StaleElementReferenceException:
+                continue
+        if items:
+            break
+
+    return items
+
+
+def find_post_element(driver: WebDriver, post_id: str) -> WebElement | None:
+    """Re-locate a feed card by post id (stale element recovery)."""
+    css = S.POST_BY_ID_TEMPLATE.format(post_id=post_id)
+    try:
+        return driver.find_element(By.CSS_SELECTOR, css)
+    except NoSuchElementException:
+        for root_css in S.FEED_POST_ROOT_SELECTORS:
+            for element in driver.find_elements(By.CSS_SELECTOR, root_css):
+                try:
+                    if _extract_post_id(element) == post_id:
+                        return element
+                except StaleElementReferenceException:
+                    continue
+    return None
+
+
+def extract_post(driver: WebDriver, post_id: str) -> RawPostData | None:
+    """Parse a single post card into raw fields."""
+    element = find_post_element(driver, post_id)
+    if element is None:
+        return None
+
+    try:
+        source_url = f"https://9gag.com/gag/{post_id}"
+        for link_css in S.POST_LINK_SELECTORS:
+            try:
+                href = element.find_element(By.CSS_SELECTOR, link_css).get_attribute(
+                    "href"
+                )
+                if href:
+                    source_url = urljoin("https://9gag.com", href)
+                    break
+            except NoSuchElementException:
+                continue
+
+        media_url = ""
+        media_type = "image"
+        for img_css in S.POST_MEDIA_IMAGE_SELECTORS:
+            try:
+                img = element.find_element(By.CSS_SELECTOR, img_css)
+                src = img.get_attribute("src") or img.get_attribute("data-src")
+                if src and "avatar" not in src.lower():
+                    media_url = src
+                    media_type = "image"
+                    break
+            except NoSuchElementException:
+                continue
+
+        if not media_url:
+            for vid_css in S.POST_MEDIA_VIDEO_SELECTORS:
+                try:
+                    vid = element.find_element(By.CSS_SELECTOR, vid_css)
+                    src = vid.get_attribute("src")
+                    if src:
+                        media_url = src
+                        media_type = "video"
+                        break
+                except NoSuchElementException:
+                    continue
+
+        if not media_url:
+            return None
+
+        title = _first_text(element, S.POST_TITLE_SELECTORS)
+        author = _first_text(element, S.POST_AUTHOR_SELECTORS)
+        likes = _parse_count(_first_text(element, S.POST_UPVOTE_SELECTORS))
+        comments = _parse_count(_first_text(element, S.POST_COMMENT_SELECTORS))
+
+        tags: list[str] = []
+        for tag_css in S.POST_TAG_SELECTORS:
+            for tag_el in element.find_elements(By.CSS_SELECTOR, tag_css):
+                try:
+                    tag_text = (tag_el.text or "").strip()
+                    if tag_text:
+                        tags.append(tag_text)
+                except StaleElementReferenceException:
+                    continue
+
+        outer_html = element.get_attribute("outerHTML") or ""
+
+        return RawPostData(
+            post_id=post_id,
+            source_url=source_url,
+            media_url=media_url,
+            media_type=media_type,
+            title=title,
+            author_username=author,
+            likes_count=likes,
+            comments_count=comments,
+            platform_tags=tags,
+            outer_html=outer_html,
+        )
+    except StaleElementReferenceException:
+        return extract_post(driver, post_id)
