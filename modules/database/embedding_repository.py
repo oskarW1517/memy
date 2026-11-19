@@ -55,6 +55,19 @@ class EmbeddingRepository:
         self._memes.set_embedding_id(meme_id, meme_id)
         self._memes.set_pipeline_stage(meme_id, PipelineStage.EMBEDDING_READY)
 
+    def get_embedding(self, meme_id: str) -> list[float] | None:
+        """Read a stored vector back as floats (duplicate scans)."""
+        row = self._conn.execute(
+            "SELECT embedding FROM meme_vectors WHERE meme_id = ?", (meme_id,)
+        ).fetchone()
+        if row is None or row["embedding"] is None:
+            return None
+        import struct
+
+        blob = bytes(row["embedding"])
+        count = len(blob) // 4
+        return list(struct.unpack(f"<{count}f", blob))
+
     def search_similar(
         self,
         query_embedding: Sequence[float],

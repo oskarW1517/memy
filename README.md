@@ -15,7 +15,8 @@ Local-first, human-mimic meme intelligence and automation system (Python 3.12+).
 | 4     | jebzdzidy / JBZD scraper             | **Complete** |
 | 5     | Media sanitizer + validation         | **Complete** |
 | 6     | OCR + language detection             | **Complete** |
-| 7–10  | embeddings, duplicates, uploader…    | Not started  |
+| 7     | CLIP embeddings + duplicate engine   | **Complete** |
+| 8–10  | dashboard, uploader, ranking         | Not started  |
 
 ## Quick start (Windows)
 

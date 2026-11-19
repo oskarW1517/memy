@@ -170,3 +170,10 @@ class MemeRepository:
             """,
             (ocr_text, detected_language, ocr_confidence, meme_id),
         )
+
+    def set_duplicate_status(self, meme_id: str, status: str) -> None:
+        """Set duplicate classification (Block 7)."""
+        self._conn.execute(
+            "UPDATE memes SET duplicate_status = ? WHERE meme_id = ?",
+            (status, meme_id),
+        )

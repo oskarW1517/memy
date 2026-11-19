@@ -128,14 +128,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    embed = sub.add_parser(
+        "embed", help="Generate CLIP embeddings for OCR-complete memes (Block 7)."
+    )
+    embed.add_argument(
+        "--platform",
+        default=None,
+        help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
+    dedupe = sub.add_parser(
+        "dedupe", help="Classify duplicates from stored CLIP vectors (Block 7)."
+    )
+    dedupe.add_argument(
+        "--platform",
+        default=None,
+        help="Only scan one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
     return parser
 
 
 def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
-    print("Blocks complete: 0–6 (through OCR + language detection)")
-    print("Next: Block 7 (CLIP embeddings + duplicate engine).")
+    print(
+        "Blocks complete: 0–7 (through CLIP embeddings + duplicate engine)"
+    )
+    print("Next: Block 8 (dashboard / upload candidates).")
     return 0
 
 
@@ -368,6 +388,114 @@ def cmd_ocr(platform: str | None = None) -> int:
         db.close()
 
 
+def cmd_embed(platform: str | None = None) -> int:
+    from pathlib import Path
+
+    from modules.database.connection import Database
+    from modules.database.embedding_queue import EmbeddingTaskQueue
+    from modules.database.embedding_worker import EmbeddingWorker
+    from modules.database.meme_repository import MemeRepository
+    from modules.embeddings.clip import ClipImageEmbedder, EmbeddingError
+
+    _ensure_utf8_console()
+
+    db = Database()
+    try:
+        repo = MemeRepository(db.connection)
+        queue = EmbeddingTaskQueue(db.connection)
+
+        sql = """
+            SELECT m.meme_id FROM memes m
+            JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id
+            WHERE ps.stage = 'ocr_complete'
+        """
+        params: list[object] = []
+        if platform:
+            sql += " AND m.source_platform = ?"
+            params.append(platform)
+
+        rows = db.connection.execute(sql, params).fetchall()
+        for row in rows:
+            queue.enqueue_for_meme(str(row["meme_id"]))
+        db.connection.commit()
+        print(
+            f"Enqueued {len(rows)} embedding task(s) from stage 'ocr_complete'."
+        )
+
+        embedder = ClipImageEmbedder()
+        last_embedded: dict[str, str] = {}
+
+        def embed_fn(meme_id: str) -> list[float]:
+            meme = repo.get_meme(meme_id)
+            if meme is None:
+                raise EmbeddingError(f"meme not found: {meme_id}")
+            for key in ("sanitized_file_path", "local_file_path"):
+                value = meme[key]
+                if value and Path(str(value)).is_file():
+                    last_embedded["id"] = meme_id
+                    return embedder.embed_image(Path(str(value)))
+            raise EmbeddingError(f"no local media file found for {meme_id}")
+
+        worker = EmbeddingWorker(db, embed_fn)
+        processed = 0
+        failed: list[tuple[str, str]] = []
+        while True:
+            try:
+                if not worker.run_once():
+                    break
+                processed += 1
+                print(f"embedded: {last_embedded.get('id', '?')}")
+            except Exception as exc:  # noqa: BLE001 — worker boundary
+                row = db.connection.execute(
+                    """
+                    SELECT task_id, meme_id, retry_count, max_attempts
+                    FROM embedding_tasks
+                    WHERE status = 'failed'
+                    ORDER BY completed_at DESC LIMIT 1
+                    """
+                ).fetchone()
+                if (
+                    row is None
+                    or int(row["retry_count"]) >= int(row["max_attempts"])
+                ):
+                    failed.append(
+                        (str(row["meme_id"]) if row else "?", str(exc))
+                    )
+                    continue
+                queue.requeue_failed(str(row["task_id"]))
+
+        print(f"Done: embedded={processed} failed={len(failed)}")
+        for meme_id, reason in failed:
+            print(f"FAILED: {meme_id}: {reason}")
+        return 0 if not failed else 2
+    finally:
+        db.close()
+
+
+def cmd_dedupe(platform: str | None = None) -> int:
+    from modules.database.connection import Database
+    from modules.database.embedding_repository import EmbeddingRepository
+    from modules.database.meme_repository import MemeRepository
+    from modules.dedup.engine import run_duplicate_scan
+
+    db = Database()
+    try:
+        vector_repo = EmbeddingRepository(db.connection, db.vector_extension)
+        repo = MemeRepository(db.connection)
+        counts = run_duplicate_scan(
+            db.connection, vector_repo, repo, platform=platform
+        )
+        total = sum(counts.values())
+        print(f"Scanned {total} embedding_ready meme(s).")
+        for status in ("exact_duplicate", "variant", "needs_review"):
+            if counts[status]:
+                print(f"{status}: {counts[status]}")
+        print(f"unique: {counts['unique']}")
+    finally:
+        db.close()
+    return 0
+
+
 def _shorten(text: str | None, limit: int = 60) -> str:
     text = (text or "").replace("\n", " ").strip()
     if len(text) <= limit:
@@ -479,6 +607,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "ocr":
         return cmd_ocr(args.platform)
+
+    if args.command == "embed":
+        return cmd_embed(args.platform)
+
+    if args.command == "dedupe":
+        return cmd_dedupe(args.platform)
 
     if args.command == "db":
         if args.db_command == "init":
