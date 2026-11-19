@@ -4,6 +4,7 @@ Provider-specific consent detectors (minimal safe interaction only).
 
 from __future__ import annotations
 
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 
 from modules.scraper.consent.handler import (
@@ -29,7 +30,10 @@ class SourcepointConsentHandler(ConsentHandler):
 
     def detect(self, driver: WebDriver) -> ConsentState:
         for iframe in driver.find_elements(By.CSS_SELECTOR, "iframe"):
-            src = (iframe.get_attribute("src") or "").lower()
+            try:
+                src = (iframe.get_attribute("src") or "").lower()
+            except StaleElementReferenceException:
+                continue  # page re-rendered between find and inspect
             if any(h in src for h in self.IFRAME_HINTS):
                 return ConsentState(
                     provider=ConsentProvider.SOURCEPOINT,
@@ -56,7 +60,10 @@ class InMobiCmpConsentHandler(ConsentHandler):
 
     def detect(self, driver: WebDriver) -> ConsentState:
         for script in driver.find_elements(By.CSS_SELECTOR, "script[src]"):
-            src = (script.get_attribute("src") or "").lower()
+            try:
+                src = (script.get_attribute("src") or "").lower()
+            except StaleElementReferenceException:
+                continue  # page re-rendered between find and inspect
             if any(h in src for h in self.SCRIPT_HINTS):
                 return ConsentState(
                     provider=ConsentProvider.INMOBI_CMP,
