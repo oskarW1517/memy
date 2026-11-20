@@ -166,6 +166,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    rank = sub.add_parser(
+        "rank",
+        help="Score and rank upload candidates from the DB (Block 10).",
+    )
+    rank.add_argument(
+        "--platform",
+        default=None,
+        help="Only rank memes from one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+
     dashboard = sub.add_parser(
         "dashboard",
         help="Run the Flask dashboard (Block 9) on a local port.",
@@ -184,9 +194,9 @@ def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
     print(
-        "Blocks complete: 0–9 (through Flask dashboard)"
+        "Blocks complete: 0–10 (through ranking engine)"
     )
-    print("Next: Block 10 (ranking engine).")
+    print("Next: V2 roadmap (upload automation, scheduler).")
 
     from modules.database.config import load_database_config
 
@@ -596,6 +606,34 @@ def cmd_pipeline(platform: str | None = None) -> int:
     return 1 if failed else 0
 
 
+def cmd_rank(platform: str | None = None) -> int:
+    """Score memes and print the top upload candidates (Block 10)."""
+    from modules.database.connection import Database
+    from modules.ranking.config import load_ranking_config
+    from modules.ranking.selector import select_upload_candidates
+
+    config = load_ranking_config()
+    db = Database()
+    try:
+        candidates = select_upload_candidates(db.connection, config, platform=platform)
+        if not candidates:
+            print("No ranking candidates found.")
+            return 0
+        scope = f" ({platform})" if platform else ""
+        print(f"Top {len(candidates)} upload candidate(s){scope}:")
+        for i, c in enumerate(candidates, start=1):
+            likes = "n/a" if c.likes_count is None else str(c.likes_count)
+            comments = "n/a" if c.comments_count is None else str(c.comments_count)
+            print(
+                f"{i}. score={c.score:.3f} {c.meme_id} "
+                f"[{c.source_platform}] lang={c.detected_language or '?'} "
+                f"dup={c.duplicate_status} likes={likes} comments={comments}"
+            )
+        return 0
+    finally:
+        db.close()
+
+
 def cmd_dedupe(platform: str | None = None) -> int:
     from modules.database.connection import Database
     from modules.database.embedding_repository import EmbeddingRepository
@@ -772,6 +810,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "pipeline":
         return cmd_pipeline(args.platform)
+
+    if args.command == "rank":
+        return cmd_rank(args.platform)
 
     if args.command == "dashboard":
         return cmd_dashboard(args.port)
