@@ -178,6 +178,13 @@ class MemeRepository:
             (status, meme_id),
         )
 
+    def set_nsfw_flag(self, meme_id: str, flag: bool | None) -> None:
+        """Set the NSFW classification flag (PRD goal: classify NSFW content)."""
+        self._conn.execute(
+            "UPDATE memes SET nsfw_flag = ? WHERE meme_id = ?",
+            (None if flag is None else (1 if flag else 0), meme_id),
+        )
+
     def set_collection_id(self, meme_id: str, collection_id: str) -> None:
         """Assign a meme to a collection (Block 8 human review)."""
         self._conn.execute(

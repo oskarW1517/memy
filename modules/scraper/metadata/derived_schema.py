@@ -21,6 +21,8 @@ class DerivedMetadata:
     detected_language: str | None = None
     nsfw_flag: bool | None = None
     nsfw_confidence: float | None = None
+    nsfw_source: str | None = None  # "classifier" | "human"
+    nsfw_matched: list[str] | None = None
     embedding_id: str | None = None
     duplicate_status: str | None = None
 
