@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from modules.scraper.metadata.source_schema import SourceMetadata
-from modules.scraper.ninegag.extractors import RawPostData, discover_feed_items
+from modules.scraper.ninegag.extractors import RawPostData
 from modules.scraper.ninegag.feed import NineGagFeedIterator
 from modules.scraper.ninegag.normalizers import build_meme_id, normalize_post
 from modules.scraper.platforms.registry import get_platform_capabilities

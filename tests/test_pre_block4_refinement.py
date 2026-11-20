@@ -11,7 +11,7 @@ from modules.scraper.consent.providers import (
 )
 from modules.scraper.media.host_allowlist import assert_allowed_media_host, is_allowed_media_host
 from modules.scraper.media.resolution import MediaFidelityTier, ResolutionSource
-from modules.scraper.media.resolver import build_minimal_resolution, download_resolved_media
+from modules.scraper.media.resolver import build_minimal_resolution
 from modules.scraper.ninegag.media_resolver import NineGagMediaResolver
 from modules.scraper.observability import ScrapeObservabilityNotes
 

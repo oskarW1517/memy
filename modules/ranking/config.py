@@ -76,8 +76,8 @@ def load_ranking_config(
             default_profile = profiles.get("default", {})
             langs = default_profile.get("preferred_languages", [])
             preferred_languages = tuple(langs)
-        except (json.JSONDecodeError, KeyError, TypeError) as e:
-            # Fallback or log error if we were in a real app; here we just keep empty
+        except (json.JSONDecodeError, KeyError, TypeError):
+            # Unreadable/missing preferences — fall back to no language filter.
             pass
 
     # 2. Load ranking rules

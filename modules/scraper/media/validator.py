@@ -4,7 +4,6 @@ Media response validation — magic bytes, MIME, size, HTML rejection.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 # Magic-byte signatures (first bytes).

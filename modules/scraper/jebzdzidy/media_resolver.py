@@ -4,8 +4,6 @@ JBZD media URL resolution — small/ → normal/, host allowlist aware.
 
 from __future__ import annotations
 
-import re
-
 from modules.scraper.media.resolution import (
     CanonicalMediaUrls,
     MediaFidelityTier,

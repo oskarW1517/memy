@@ -5,13 +5,9 @@ Abstract scraper contract (Blocks 3–4 implement platforms).
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
 from modules.scraper.browser_gateway import ScraperBrowserGateway
 from modules.scraper.context import ScrapeContext
-
-if TYPE_CHECKING:
-    from selenium.webdriver.remote.webdriver import WebDriver
 
 
 class BasePlatformScraper(ABC):

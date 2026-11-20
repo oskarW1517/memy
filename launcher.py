@@ -692,7 +692,6 @@ def cmd_browser_paths(persona_id: str, mode: str) -> int:
 
 def cmd_browser_login(persona_id: str, mode: str, url: str | None) -> int:
     from modules.browser_manager.login_session import run_login_session
-    from modules.browser_manager.session_mode import BrowserSessionMode
 
     session_mode = _parse_browser_mode(mode)
     start_url = url or "https://9gag.com/login"

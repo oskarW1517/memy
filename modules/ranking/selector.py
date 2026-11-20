@@ -6,10 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from pathlib import Path
 
-from modules.database.connection import Database
-from modules.database.meme_repository import MemeRepository
 from modules.ranking.config import RankingConfig
 
 
@@ -43,7 +40,6 @@ def select_upload_candidates(
     Returns:
         A sorted list of candidates with scores.
     """
-    meme_repo = MemeRepository(connection)
     candidates: list[RankedCandidate] = []
 
     # 1. Fetch candidates that pass hard filters:
@@ -79,41 +75,18 @@ def select_upload_candidates(
         sql += f" AND detected_language IN ({placeholders})"
         params.extend(config.preferred_languages)
 
-    # We need to filter by "target_platform" being DIFFERENT in the scoring
-    # but we don't know what target_platform is for the database query itself
-    # because we are selecting from a single source.
-    # The logic in scorer.py handles the diversity score.
-
+    # Platform-diversity scoring is handled inside scorer.py; the SQL above
+    # only applies hard filters.
     cursor = connection.execute(sql, params)
     rows = cursor.fetchall()
 
-    # 2. Score each candidate
+    # 2. Score each candidate that passed the hard filters.
     from modules.ranking.scorer import compute_quality_score
+    from modules.database.models import MemeRecord
 
     for row in rows:
-        # Create a temporary record for scoring
-        # We need minimal fields for compute_quality_score
-        # Note: we'll use a dummy MemeRecord for the scorer to avoid DB hits in loop
-        # but the scorer is designed to take the row or a record. 
-        # Let's use a lightweight mock-like approach by passing the row fields directly
-        # to a helper if we want to be super efficient, or just use a minimal record.
-        
-        # For simplicity in this implementation, we'll use the actual record fields.
-        # We'll need to build a MemeRecord-like object or adjust scorer to take a dict/row.
-        # Since MemeRecord is a dataclass, we can instantiate it.
-        from modules.database.models import MemeRecord
-        
-        # We need a few more fields for scoring (like download_timestamp) 
-        # which we've included in the SELECT.
-        
-        # We'll manually map row to a minimal version of MemeRecord
-        # Since MemeRecord has many required fields (due to how it's defined),
-        # let's just use a dictionary-based scoring approach if possible 
-        # or just fill in the rest with defaults.
-        
         meme_id = row["meme_id"]
-        
-        # Minimal instantiation of MemeRecord (most are None)
+        # Minimal MemeRecord — only the fields the scorer reads are populated.
         meme = MemeRecord(
             meme_id=meme_id,
             source_platform=row["source_platform"],

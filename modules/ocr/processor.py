@@ -13,7 +13,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from modules.ocr.engine import OcrEngineResult, run_ocr_on_image
+from modules.ocr.engine import run_ocr_on_image
 from modules.ocr.language import detect_language
 
 _IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"})

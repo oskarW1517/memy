@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from modules.browser_manager.humanize import idle_pause, random_sleep, smooth_scroll
-from modules.scraper.ninegag.extractors import RawFeedItem, discover_feed_items
+from modules.scraper.ninegag.extractors import discover_feed_items
 
 if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
