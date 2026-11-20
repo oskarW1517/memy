@@ -1,0 +1,82 @@
+BLOCK 09 — FLASK DASHBOARD (PRD §7 BLOCK 9)
+===========================================
+
+STATUS: COMPLETE (local commit)
+
+Scope decision
+--------------
+PRD §7 Block 9 = "Flask dashboard", done when "Dashboard displays scrape data".
+The console `python launcher.py status` was the explicit stand-in for this block,
+so the web UI surfaces that same overview AND the scraped memes themselves. Kept
+deliberately simple and read-only per PRD ("Simple HTML/Flask dashboard", local-
+first, no cloud). No new dependencies — Flask is already in requirements.txt.
+
+What was built
+--------------
+1. dashboard/data.py — read-only data-access layer for the UI
+   - get_overview(): aggregate counts mirroring cmd_status (pipeline funnel per
+     stage, duplicate-status breakdown, review-queue size, collection count,
+     per-platform split, total). Returns {"initialized": False} when the DB file
+     does not exist yet so the template can show a setup hint.
+   - list_memes(limit): newest-first rows with exactly the columns the table
+     renders (id, platform, language, OCR/caption, likes, NSFW, duplicate status)
+     joined to meme_pipeline_state for the current stage.
+   - get_meme(meme_id): single row + pipeline state (used by the media route).
+   - media_candidates(meme): sanitized path first, raw download as fallback;
+     empties dropped.
+   Every function opens a short-lived Database() handle and closes it in a
+   finally block — same pattern as launcher.py — so the dev server is safe under
+   concurrent requests (no shared SQLite connection across threads).
+
+2. dashboard/app.py — Flask app (rewritten from the Block 0 stub)
+   - create_app() factory (importable/testable); module-level `app` kept for
+     `python -m dashboard.app`.
+   - GET / -> renders index.html with overview + memes + max_count (widest funnel
+     bar, so others scale to 100%).
+   - GET /media/<meme_id> -> serves the meme's preview file. Lookup is by DB id
+     (never raw path input), so no path traversal; falls through sanitized->raw
+     and 404s if nothing exists. Images render as <img>, video as <video>.
+   - Hosted on 127.0.0.1 only (loopback, local-first).
+
+3. dashboard/templates/index.html — Jinja2 UI
+   - Summary cards: total memes / pending embeddings / review queue / collections.
+   - Pipeline funnel (scaled bars) + duplicate-status breakdown + platform split.
+   - Scraped-memes table with preview thumbnails and metadata pills.
+   - "Database not initialized" state -> prints `python launcher.py db init`.
+
+4. dashboard/static/css/dashboard.css — minimal, dependency-free dark theme
+   (system font stack, responsive grid; no framework / CDN).
+
+5. dashboard/__init__.py — package marker exporting create_app().
+
+6. launcher.py
+   - New command: `python launcher.py dashboard [--port N]` (default 5000),
+     consistent with every other capability having a launcher entry point.
+   - cmd_status now reports "Blocks complete: 0-9"; next = Block 10.
+   - Version string bumped to 0.9.0-block9.
+
+Verification
+------------
+- tests/test_block9_dashboard.py: 12 new tests against a real temp sqlite-vec DB
+  (steered via MEME_ENGINE_DB_PATH, restored in tearDown):
+    * data layer — not-initialized payload; overview aggregates (stages/dupes/
+      platforms/review queue); list_memes newest-first + display fields + limit;
+      get_meme unknown -> None; media_candidates ordering + empty handling.
+    * Flask test client — / renders 200 with seeded memes + platforms + status
+      pills; / shows the setup hint when uninitialized; /media/<id> serves the
+      exact PNG bytes with image/png; unknown id and no-file both 404.
+- Full suite: 109/109 passed (was 97 before this block).
+- Live against the real DB (12 memes): GET / -> 200, all 12 meme ids present in
+  the table, funnel + both platforms rendered; GET /media/jebzdzidy_4683174 ->
+  200 image/png (414 KB); unknown id -> 404.
+
+Notes / follow-ups
+------------------
+- Read-only by design: the dashboard never mutates the DB or inputs/. Write
+  actions (approve/review, re-run stages) belong to Block 10+ / V2 and can reuse
+  the existing hitl + repository layers.
+- Media is served from absolute paths stored at scrape time; if a file was moved
+  off-disk the row simply shows no preview (graceful), matching filesystem-first.
+- Next: Block 10 — ranking engine foundation (upload candidate scoring). The
+  inputs/ranking_rules.json scaffold + modules/ranking/ package already exist as
+  placeholders for it.

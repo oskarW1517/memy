@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version="meme-engine 0.8.0-block8",
+        version="meme-engine 0.9.0-block9",
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -166,6 +166,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    dashboard = sub.add_parser(
+        "dashboard",
+        help="Run the Flask dashboard (Block 9) on a local port.",
+    )
+    dashboard.add_argument(
+        "--port",
+        type=int,
+        default=5000,
+        help="Port to listen on (default: 5000). Loopback only.",
+    )
+
     return parser
 
 
@@ -173,9 +184,9 @@ def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
     print(
-        "Blocks complete: 0–8 (through human review system)"
+        "Blocks complete: 0–9 (through Flask dashboard)"
     )
-    print("Next: Block 9 (Flask dashboard — deferred) / Block 10 (ranking engine).")
+    print("Next: Block 10 (ranking engine).")
 
     from modules.database.config import load_database_config
 
@@ -231,6 +242,19 @@ def cmd_status() -> int:
         f"\nReview queue (python launcher.py review): {dupes.get('needs_review', 0)}"
     )
     print(f"Collections: {collections}")
+    return 0
+
+
+def cmd_dashboard(port: int) -> int:
+    """Run the read-only Flask dashboard (Block 9)."""
+    from dashboard.app import create_app
+
+    app = create_app()
+    url = f"http://127.0.0.1:{port}"
+    print(f"Meme Engine dashboard (read-only): {url}")
+    print("Local-first, loopback only. Press Ctrl+C to stop.")
+    # debug=False: this is a data viewer, not an app under development.
+    app.run(host="127.0.0.1", port=port, debug=False)
     return 0
 
 
@@ -749,6 +773,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "pipeline":
         return cmd_pipeline(args.platform)
+
+    if args.command == "dashboard":
+        return cmd_dashboard(args.port)
 
     if args.command == "db":
         if args.db_command == "init":

@@ -17,7 +17,8 @@ Local-first, human-mimic meme intelligence and automation system (Python 3.12+).
 | 6     | OCR + language detection             | **Complete** |
 | 7     | CLIP embeddings + duplicate engine   | **Complete** |
 | 8     | Human review system (HITL)           | **Complete** |
-| 9–10  | Flask dashboard, ranking engine      | Not started  |
+| 9     | Flask dashboard                      | **Complete** |
+| 10    | Ranking engine foundation            | Not started  |
 
 ## Quick start (Windows)
 
@@ -72,6 +73,19 @@ python launcher.py scrape jebzdzidy --persona persona-1 --mode anonymous --limit
 - Snapshots: `data/scrape_snapshots/{platform}/{meme_id}/`
 - Raw media: `data/media/images/{platform}/`
 - **Source** metadata only in DB; no OCR/embeddings during scrape
+
+## Dashboard (Block 9)
+
+```powershell
+python launcher.py dashboard            # http://127.0.0.1:5000
+python launcher.py dashboard --port 8080
+# or directly: python -m dashboard.app
+```
+
+Read-only Flask UI over the pipeline DB — it shows what `python launcher.py status`
+prints (pipeline funnel, duplicate breakdown, review queue, collections) **plus**
+the scraped memes themselves with a media preview. It never writes to the database
+or `inputs/`. Loopback only; stop with Ctrl+C.
 
 ## Layout
 

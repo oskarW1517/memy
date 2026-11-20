@@ -1,0 +1,106 @@
+/* Meme Engine dashboard (Block 9) — minimal, local-first, no framework. */
+
+:root {
+  --bg: #0f1216;
+  --panel: #171c23;
+  --panel-2: #1d242e;
+  --border: #2a333f;
+  --text: #e6ebf2;
+  --muted: #8b97a7;
+  --accent: #4c9aff;
+  --ok: #3fb950;
+  --warn: #d29922;
+  --danger: #f85149;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------- Top bar ---------- */
+.topbar { background: var(--panel); border-bottom: 1px solid var(--border); }
+.topbar-inner { display: flex; align-items: baseline; gap: 14px; padding: 16px 20px; }
+.topbar h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.2px; }
+.subtitle { color: var(--muted); font-size: 0.9rem; }
+
+main.wrap { padding-top: 24px; padding-bottom: 24px; display: grid; gap: 18px; }
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+.subhead { margin: 16px 0 8px; font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stat { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+.stat-num { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.stat-label { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+.stat.warn .stat-num { color: var(--warn); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+/* ---------- Notice (DB not initialized) ---------- */
+.notice pre { background: var(--panel-2); border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; overflow-x: auto; }
+
+/* ---------- Funnel bars ---------- */
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 130px 1fr 40px; align-items: center; gap: 10px; font-size: 0.9rem; }
+.bar-label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { background: var(--panel-2); border-radius: 6px; height: 14px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 6px; transition: width 0.3s ease; }
+.bar-count { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Key/value + platform lists ---------- */
+table.kv { width: 100%; border-collapse: collapse; }
+table.kv td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.platform-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.platform-list li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 4px 2px; font-size: 0.9rem; }
+
+/* ---------- Pills / status badges ---------- */
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+.pill-unique { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
+.pill-exact_duplicate { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
+.pill-variant { color: var(--warn); border-color: rgba(210, 153, 34, 0.4); }
+.pill-needs_review { color: #d2a6ff; border-color: rgba(178, 120, 255, 0.4); }
+.pill-nsfw { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
+
+/* ---------- Memes table ---------- */
+.table-scroll { overflow-x: auto; }
+table.memes { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 640px; }
+table.memes th, table.memes td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.memes thead th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+table.memes tbody tr:hover { background: var(--panel-2); }
+
+.preview-cell a { display: block; width: 72px; height: 54px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-2); }
+.preview-cell img, .preview-cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.no-preview { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--muted); font-size: 0.7rem; }
+
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+.ocr { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.count-note { font-weight: 400; }
+
+.muted { color: var(--muted); }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.footer { padding-top: 8px; padding-bottom: 28px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+}
