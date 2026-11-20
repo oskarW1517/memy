@@ -142,6 +142,7 @@ class NineGagScraper(BasePlatformScraper):
             download, resolution = download_post_media(
                 raw.media_url,
                 meme_id=source.meme_id,
+                post_id=post_id,
             )
             source = normalizers.normalize_post(
                 raw,

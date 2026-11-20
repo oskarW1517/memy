@@ -48,7 +48,9 @@ class NineGagMediaResolver(BaseMediaResolver):
                 success=True,
                 reason="feed thumbnail discovered",
             )
-            upgraded = self._upgrade_9cache_url(original_url)
+            upgraded = self._upgrade_9cache_url(original_url) or (
+                self._canonical_from_post_id(post_id) if post_id else None
+            )
             if upgraded and upgraded != original_url:
                 preview = upgraded
                 canonical = upgraded
@@ -92,6 +94,18 @@ class NineGagMediaResolver(BaseMediaResolver):
     def _is_thumbnail(self, url: str) -> bool:
         lower = url.lower()
         return any(m in lower for m in _THUMB_MARKERS)
+
+    def _canonical_from_post_id(self, post_id: str) -> str | None:
+        """Deterministic 9gag CDN photo URL from the gag id.
+
+        The feed DOM only exposes ``thumbnail-facebook/..._100x100.jpg`` share
+        icons; full-size assets follow the stable pattern
+        ``img-9gag-fun.9cache.com/photo/{post_id}_460s.jpg`` (verified in
+        feed snapshots, stage-notes/_diag_9gag_media.py).
+        """
+        if re.fullmatch(r"[A-Za-z0-9]+", post_id):
+            return f"https://img-9gag-fun.9cache.com/photo/{post_id}_460s.jpg"
+        return None
 
     def _upgrade_9cache_url(self, thumbnail_url: str) -> str | None:
         """

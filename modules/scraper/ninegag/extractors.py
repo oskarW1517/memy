@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
     from selenium.webdriver.remote.webelement import WebElement
 
-_GAG_ID_RE = re.compile(r"/gag/(?:a)?([A-Za-z0-9]+)")
+_GAG_ID_RE = re.compile(r"/gag/([A-Za-z0-9]+)")
 _DIGITS_RE = re.compile(r"\d+")
 
 
@@ -156,16 +156,27 @@ def extract_post(driver: WebDriver, post_id: str) -> RawPostData | None:
 
         media_url = ""
         media_type = "image"
+        candidates: list[str] = []
         for img_css in S.POST_MEDIA_IMAGE_SELECTORS:
             try:
-                img = element.find_element(By.CSS_SELECTOR, img_css)
-                src = img.get_attribute("src") or img.get_attribute("data-src")
-                if src and "avatar" not in src.lower():
-                    media_url = src
-                    media_type = "image"
-                    break
+                imgs = element.find_elements(By.CSS_SELECTOR, img_css)
             except NoSuchElementException:
                 continue
+            for img in imgs:
+                # data-src first: lazy-loaded cards keep the full asset there,
+                # while src often holds a 100x100 share thumbnail.
+                src = (
+                    img.get_attribute("data-src") or img.get_attribute("src") or ""
+                ).strip()
+                if src and "avatar" not in src.lower():
+                    candidates.append(src)
+
+        def _thumb_rank(url: str) -> int:
+            lower = url.lower()
+            return 1 if ("thumbnail" in lower or "100x100" in lower) else 0
+
+        if candidates:
+            media_url = min(candidates, key=_thumb_rank)
 
         if not media_url:
             for vid_css in S.POST_MEDIA_VIDEO_SELECTORS:

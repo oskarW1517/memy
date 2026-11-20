@@ -98,5 +98,45 @@ class Block3PlatformCapabilitiesTests(unittest.TestCase):
         self.assertFalse(caps.requires_login)
 
 
+class Block3NineGagMediaResolverTests(unittest.TestCase):
+    """Feed thumbnails must be upgraded to full-size CDN assets."""
+
+    def _resolve(self, url: str, post_id: str | None = None):
+        from modules.scraper.ninegag.media_resolver import NineGagMediaResolver
+
+        return NineGagMediaResolver().resolve(original_url=url, post_id=post_id)
+
+    def test_thumbnail_upgraded_via_post_id(self) -> None:
+        thumb = (
+            "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/"
+            "1685593389.6421_XAHana_100x100.jpg"
+        )
+        resolved = self._resolve(thumb, post_id="mWNGoj")
+        self.assertEqual(
+            resolved.preferred_download_url,
+            "https://img-9gag-fun.9cache.com/photo/mWNGoj_460s.jpg",
+        )
+        self.assertEqual(resolved.quality_tier.value, "canonical")
+
+    def test_thumbnail_without_post_id_falls_back_to_thumbnail(self) -> None:
+        thumb = (
+            "https://miscmedia-9gag-fun.9cache.com/images/thumbnail-facebook/"
+            "1685593389.6421_XAHana_100x100.jpg"
+        )
+        resolved = self._resolve(thumb)
+        # No photo id in URL and no post_id hint -> keep the discovered URL.
+        self.assertEqual(resolved.preferred_download_url, thumb)
+
+    def test_full_size_photo_url_kept_as_canonical(self) -> None:
+        url = "https://img-9gag-fun.9cache.com/photo/amWNGoj_460s.jpg"
+        resolved = self._resolve(url, post_id="mWNGoj")
+        self.assertEqual(resolved.preferred_download_url, url)
+
+    def test_video_url_not_upgraded(self) -> None:
+        url = "https://video-9gag-fun.9cache.com/video/abc123.mp4"
+        resolved = self._resolve(url, post_id="abc123")
+        self.assertEqual(resolved.preferred_download_url, url)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -55,8 +55,10 @@ POST_MEDIA_IMAGE_SELECTORS: tuple[str, ...] = (
 )
 POST_MEDIA_VIDEO_SELECTORS: tuple[str, ...] = ("video source", "video[src]")
 
-# Re-find post by id after stale element.
-POST_BY_ID_TEMPLATE = "[data-entry-id='{post_id}']"
+# Re-find post by id after stale element. The <article> card root carries a
+# stable id="jsid-post-<full slug>"; data-entry-id also appears on inner title/
+# media links, so targeting the article id returns the whole card (with image).
+POST_BY_ID_TEMPLATE = "#jsid-post-{post_id}"
 
 # Scroll container (fallback to window).
 FEED_SCROLL_JS = "window.scrollBy(0, arguments[0]);"
