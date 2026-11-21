@@ -99,6 +99,38 @@
         </div>
       </section>
 
+      {# ---------- Action bar: run any pipeline step from the browser ---------- #}
+      <section class="card actions-card">
+        <h2>Actions</h2>
+        <div class="action-bar">
+          <button class="btn" onclick="runJob('scrape_9gag')">Scrape 9GAG</button>
+          <button class="btn" onclick="runJob('scrape_jebzdzidy')">Scrape JebZdZyd</button>
+          <span class="action-sep"></span>
+          <button class="btn" onclick="runJob('pipeline')">Full pipeline</button>
+          <button class="btn btn-ghost" onclick="runJob('sanitize')">Sanitize</button>
+          <button class="btn btn-ghost" onclick="runJob('ocr')">OCR</button>
+          <button class="btn btn-ghost" onclick="runJob('embed')">Embed</button>
+          <button class="btn btn-ghost" onclick="runJob('dedupe')">Dedupe</button>
+          <span class="action-sep"></span>
+          <button class="btn btn-ghost" onclick="runJob('review')">Review dupes</button>
+          <button class="btn btn-accent" onclick="document.getElementById('ranking-section').scrollIntoView({behavior:'smooth'})">Rank candidates</button>
+        </div>
+        <p class="muted action-hint">Jobs run in the background; live logs appear below. Refresh after a job finishes to update the stats.</p>
+      </section>
+
+      {# ---------- Live job log (polled every 2s) ---------- #}
+      <section class="card" id="joblog-section">
+        <h2>Job log</h2>
+        <pre id="job-log" class="job-log muted">No jobs started yet.</pre>
+      </section>
+
+      {# ---------- Ranked upload candidates (Block 10) ---------- #}
+      <section class="card" id="ranking-section">
+        <h2>Top upload candidates</h2>
+        <div id="ranking-list"><p class="muted">Loading ranking...</p></div>
+        <button class="btn btn-ghost refresh-btn" onclick="loadRanking()">Refresh ranking</button>
+      </section>
+
       {# ---------- Scraped memes table ---------- #}
       <section class="card">
         <h2>Scraped memes <span class="muted count-note">({{ memes | length }} shown)</span></h2>
@@ -115,6 +147,7 @@
                   <th class="num">Likes</th>
                   <th class="num">NSFW</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,6 +174,14 @@
                       {% if meme.nsfw_flag %}<span class="pill pill-nsfw">NSFW</span>{% elif meme.nsfw_flag == 0 %}no{% else %}&mdash;{% endif %}
                     </td>
                     <td><span class="pill pill-{{ meme.duplicate_status }}">{{ meme.duplicate_status }}</span></td>
+                    <td class="row-actions">
+                      <select onchange="setDupStatus('{{ meme.meme_id }}', this.value)">
+                        {% for s in ['unique', 'exact_duplicate', 'variant', 'needs_review'] %}
+                          <option value="{{ s }}" {% if meme.duplicate_status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                      </select>
+                      <button class="btn btn-danger btn-sm" onclick="deleteMeme('{{ meme.meme_id }}')">Delete</button>
+                    </td>
                   </tr>
                 {% endfor %}
               </tbody>
@@ -156,7 +197,107 @@
   </main>
 
   <footer class="wrap footer">
-    <span>Meme Engine &middot; read-only dashboard (Block 9) &middot; data: local SQLite + sqlite-vec</span>
+    <span>Meme Engine &middot; interactive dashboard (Block 9) &middot; data: local SQLite + sqlite-vec</span>
   </footer>
+
+  <script>
+    var jobPollTimer = null;
+
+    async function runJob(action) {
+      if (jobPollTimer === null && document.getElementById('job-log').textContent.indexOf('No jobs') !== -1) {
+        startJobPolling();
+      }
+      try {
+        const res = await fetch('/api/run/' + action);
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || 'job failed to start');
+        appendLog('[' + action + '] started (job ' + body.job_id + ') - log streaming below.\n');
+      } catch (err) {
+        appendLog('[error] ' + err.message + '\n');
+        alert('Failed to start job: ' + err.message);
+      }
+    }
+
+    function startJobPolling() {
+      if (jobPollTimer !== null) return;
+      loadJobs();
+      jobPollTimer = setInterval(loadJobs, 2000);
+      setTimeout(stopIfIdle, 30000);
+    }
+
+    async function loadJobs() {
+      try {
+        const res = await fetch('/api/jobs');
+        const jobs = await res.json();
+        if (jobs.length === 0) return;
+        let anyRunning = false;
+        for (const job of jobs) {
+          if (job.status === 'running') anyRunning = true;
+          appendLog('\n===== ' + job.name + ' [' + job.status] =====\n' + job.log);
+        }
+        const el = document.getElementById('job-log');
+        el.classList.remove('muted');
+        el.scrollTop = el.scrollHeight;
+      } catch (err) { /* server restarting, ignore */ }
+    }
+
+    function stopIfIdle() {
+      loadJobs().then(() => {
+        // keep polling until every job is done once, then stop after 30s quiet period
+      });
+    }
+
+    async function loadRanking() {
+      const list = document.getElementById('ranking-list');
+      try {
+        const res = await fetch('/api/ranking');
+        const cands = await res.json();
+        if (!cands.length) {
+          list.innerHTML = '<p class="muted">No ranked candidates yet. Run the pipeline + review.</p>';
+          return;
+        }
+        let html = '<table class="kv"><tbody>';
+        for (const c of cands.slice(0, 15)) {
+          html += '<tr><td class="mono">' + c.meme_id + '</td>'
+                + '<td class="num"><strong>' + c.score.toFixed(3) + '</strong></td>'
+                + '<td>' + (c.source_platform || '-') + '</td>'
+                + '<td>' + (c.detected_language || '-') + '</td>'
+                + '<td><span class="pill pill-' + c.duplicate_status + '">' + c.duplicate_status + '</span></td>'
+                + '</tr>';
+        }
+        html += '</tbody></table>';
+        list.innerHTML = html;
+      } catch (err) {
+        list.innerHTML = '<p class="muted">Failed to load ranking: ' + err.message + '</p>';
+      }
+    }
+
+    async function setDupStatus(memeId, status) {
+      try {
+        const res = await fetch('/api/memes/' + memeId + '/duplicate_status', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({status: status})
+        });
+        if (!res.ok) throw new Error('update failed');
+        loadRanking();
+      } catch (err) {
+        alert('Could not set duplicate status: ' + err.message);
+      }
+    }
+
+    async function deleteMeme(memeId) {
+      if (!confirm('Delete meme ' + memeId + '? This removes it from the database.')) return;
+      try {
+        const res = await fetch('/api/memes/' + memeId, {method: 'DELETE'});
+        if (!res.ok) throw new Error('delete failed');
+        location.reload();
+      } catch (err) {
+        alert('Could not delete meme: ' + err.message);
+      }
+    }
+
+    loadRanking();
+  </script>
 </body>
 </html>

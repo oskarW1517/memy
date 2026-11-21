@@ -1,6 +1,4 @@
-"""
-Selection of upload candidates based on quality scoring.
-"""
+"""Selection of upload candidates based on quality scoring."""
 
 from __future__ import annotations
 
@@ -8,6 +6,15 @@ import sqlite3
 from dataclasses import dataclass
 
 from modules.ranking.config import RankingConfig
+from modules.ranking.scorer import (
+    compute_quality_score,
+    score_engagement,
+    score_freshness,
+    score_language,
+    score_ocr_richness,
+    score_platform_diversity,
+    score_uniqueness,
+)
 
 
 @dataclass(frozen=True)
@@ -29,8 +36,7 @@ def select_upload_candidates(
     *,
     platform: str | None = None,
 ) -> list[RankedCandidate]:
-    """
-    Finds the best memes to upload based on ranking criteria.
+    """Find the best memes to upload based on ranking criteria.
 
     Args:
         connection: SQLite connection.
@@ -38,86 +44,84 @@ def select_upload_candidates(
         platform: Filter by source platform if provided.
 
     Returns:
-        A sorted list of candidates with scores.
+        A sorted list of candidates with scores (best first), capped at
+        ``config.rules.max_candidates``.
     """
-    candidates: list[RankedCandidate] = []
+    rules = config.rules
+    profile = config.preferred_language_profile()
 
-    # 1. Fetch candidates that pass hard filters:
+    # 1. Fetch candidates that pass the hard filters:
     #    - upload_status is NOT set (not uploaded yet)
-    #    - duplicate_status is NOT in exclusion list
-    #    - (Optional) Language matches preferred_languages
-    #    - (Optional) source_platform matches target_platform
-    
+    #    - duplicate_status is NOT in the exclusion list
     sql = """
-        SELECT 
-            meme_id, 
-            source_platform, 
-            detected_language, 
-            duplicate_status, 
-            likes_count, 
+        SELECT
+            meme_id,
+            source_platform,
+            detected_language,
+            duplicate_status,
+            likes_count,
             comments_count,
-            download_timestamp
+            download_timestamp,
+            ocr_text
         FROM memes
         WHERE upload_status IS NULL
         AND duplicate_status NOT IN ({})
-    """.format(",".join(["?"] * len(config.exclude_duplicate_status)))
+    """.format(",".join(["?"] * len(rules.exclude_duplicate_status)))
+    params: list = list(rules.exclude_duplicate_status)
 
-    params = list(config.exclude_duplicate_status)
-
-    # Filter by platform if provided
     if platform:
         sql += " AND source_platform = ?"
         params.append(platform)
 
-    # Filter by language if configured
-    if config.preferred_languages:
-        placeholders = ", ".join(["?"] * len(config.preferred_languages))
+    # Hard language filter when a profile is configured.
+    if profile and profile.preferred_languages:
+        placeholders = ", ".join(["?"] * len(profile.preferred_languages))
         sql += f" AND detected_language IN ({placeholders})"
-        params.extend(config.preferred_languages)
+        params.extend(profile.preferred_languages)
 
-    # Platform-diversity scoring is handled inside scorer.py; the SQL above
-    # only applies hard filters.
-    cursor = connection.execute(sql, params)
-    rows = cursor.fetchall()
+    rows = connection.execute(sql, params).fetchall()
 
     # 2. Score each candidate that passed the hard filters.
-    from modules.ranking.scorer import compute_quality_score
-    from modules.database.models import MemeRecord
-
+    candidates: list[RankedCandidate] = []
     for row in rows:
-        meme_id = row["meme_id"]
-        # Minimal MemeRecord — only the fields the scorer reads are populated.
-        meme = MemeRecord(
-            meme_id=meme_id,
-            source_platform=row["source_platform"],
-            detected_language=row["detected_language"],
-            duplicate_status=row["duplicate_status"],
-            likes_count=row["likes_count"],
-            comments_count=row["comments_count"],
-            download_timestamp=row["download_timestamp"],
-            # The rest are ignored by scorer
+        likes = row["likes_count"] or 0
+        comments = row["comments_count"] or 0
+        ocr_text = row["ocr_text"] or ""
+
+        engagement = score_engagement(likes, comments)
+        freshness = score_freshness(row["download_timestamp"]) if row["download_timestamp"] else 0.0
+        language_match = (
+            score_language(row["detected_language"], profile) if profile else 0.5
+        )
+        uniqueness = score_uniqueness(row["duplicate_status"])
+        ocr_richness = score_ocr_richness(len(ocr_text.split()))
+        diversity = score_platform_diversity(
+            row["source_platform"] or "", rules.target_platform
         )
 
         score = compute_quality_score(
-            meme, 
-            config.weights, 
-            target_platform=None, # Scoring logic handles platform diversity internally
-            preferred_languages=config.preferred_languages
+            config.weights,
+            engagement=engagement,
+            freshness=freshness,
+            language_match=language_match,
+            uniqueness=uniqueness,
+            ocr_richness=ocr_richness,
+            platform_diversity=diversity,
         )
 
-        if score >= config.min_quality_score:
-            candidates.append(RankedCandidate(
-                meme_id=meme_id,
-                score=round(score, 4),
-                source_platform=row["source_platform"],
-                detected_language=row["detected_language"],
-                duplicate_status=row["duplicate_status"],
-                likes_count=row["likes_count"],
-                comments_count=row["comments_count"]
-            ))
+        if score >= rules.min_quality_score:
+            candidates.append(
+                RankedCandidate(
+                    meme_id=row["meme_id"],
+                    score=score,
+                    source_platform=row["source_platform"],
+                    detected_language=row["detected_language"],
+                    duplicate_status=row["duplicate_status"],
+                    likes_count=row["likes_count"],
+                    comments_count=row["comments_count"],
+                )
+            )
 
-    # 3. Sort by score descending
-    candidates.sort(key=lambda x: x.score, reverse=True)
-    
-    # 4. Return top N
-    return candidates[:config.max_candidates]
+    # 3. Sort by score descending and return the top N.
+    candidates.sort(key=lambda c: c.score, reverse=True)
+    return candidates[: rules.max_candidates]

@@ -104,3 +104,35 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
   .cards { grid-template-columns: repeat(2, 1fr); }
   .grid-2 { grid-template-columns: 1fr; }
 }
+
+/* ---------- Interactive dashboard (Block 9 actions) ---------- */
+.action-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.action-sep { width: 1px; height: 26px; background: var(--border); margin: 0 4px; }
+.action-hint { font-size: 0.78rem; margin-bottom: 0; }
+
+.btn {
+  appearance: none; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: #fff; font: inherit; font-weight: 600;
+  padding: 7px 14px; cursor: pointer; transition: filter .15s ease, transform .05s ease;
+}
+.btn:hover { filter: brightness(1.12); }
+.btn:active { transform: translateY(1px); }
+.btn-ghost { background: transparent; color: var(--accent); border-color: var(--border); }
+.btn-ghost:hover { border-color: var(--accent); }
+.btn-accent { background: #7c5cff; border-color: #7c5cff; }
+.btn-danger { background: #e2483d; border-color: #e2483d; }
+.btn-sm { padding: 3px 9px; font-size: 0.78rem; border-radius: 6px; margin-left: 6px; }
+
+.job-log {
+  background: #10141c; color: #bfe3bf; border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 14px; font-family: Consolas, monospace; font-size: 0.75rem;
+  max-height: 300px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+}
+
+.row-actions { white-space: nowrap; }
+.row-actions select {
+  font: inherit; font-size: 0.78rem; padding: 2px 4px; border-radius: 6px;
+  border: 1px solid var(--border); background: #fff; color: inherit; max-width: 150px;
+}
+
+.refresh-btn { margin-top: 10px; }
