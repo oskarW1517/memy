@@ -1,5 +1,3 @@
-"""Human-in-the-loop: intervention pauses + duplicate review (Block 8)."""
-
 from modules.hitl.intervention import (
     InterventionRequest,
     format_intervention,

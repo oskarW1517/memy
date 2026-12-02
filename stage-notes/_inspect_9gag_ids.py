@@ -1,5 +1,3 @@
-"""Show how post ids appear in 9gag feed snapshot HTML (read-only)."""
-
 from __future__ import annotations
 
 import gzip
@@ -8,7 +6,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-
 
 def main() -> int:
     for snap in sorted((ROOT / "data" / "scrape_snapshots" / "9gag").iterdir()):
@@ -22,7 +19,6 @@ def main() -> int:
         print("   data-entry-id values:", entry_ids[:8])
         print("   /gag/ links:", gag_links[:8])
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

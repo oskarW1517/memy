@@ -1,5 +1,3 @@
-"""Validated media download utilities."""
-
 from modules.scraper.media.host_allowlist import (
     assert_allowed_media_host,
     is_allowed_media_host,

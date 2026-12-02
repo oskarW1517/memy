@@ -1,13 +1,3 @@
-"""Live end-to-end pipeline smoke test (no browser, no dashboard).
-
-Seeds synthetic 'smoketest' memes into the REAL database at stage 'scraped',
-runs ``python launcher.py pipeline --platform smoketest`` through the real
-CLI, verifies that every stage advanced and dedupe classified the twin pair,
-then cleans up all smoke rows/files. Safe to re-run (idempotent).
-
-Usage:  venv\\Scripts\\python.exe stage-notes\\_smoke_pipeline_e2e.py
-"""
-
 from __future__ import annotations
 
 import subprocess
@@ -21,7 +11,6 @@ MEME_IDS = ("smoke-a", "smoke-b", "smoke-c")
 
 sys.path.insert(0, str(ROOT))
 
-
 def _make_image(path: Path, color: tuple[int, int, int], label: str) -> None:
     from PIL import Image, ImageDraw
 
@@ -31,13 +20,12 @@ def _make_image(path: Path, color: tuple[int, int, int], label: str) -> None:
         from PIL import ImageFont
 
         font = ImageFont.load_default(size=48)
-    except TypeError:  # Pillow < 10.1
+    except TypeError:
         from PIL import ImageFont
 
         font = ImageFont.load_default()
     draw.text((20, 50), label, fill="white", font=font)
     img.save(path, "PNG")
-
 
 def _delete_smoke_rows(conn) -> None:
     for mid in MEME_IDS:
@@ -49,26 +37,24 @@ def _delete_smoke_rows(conn) -> None:
         conn.execute("DELETE FROM memes WHERE meme_id = ?", (mid,))
     conn.commit()
 
-
 def main() -> int:
     from modules.database.connection import Database
     from modules.database.meme_repository import MemeRepository
     from modules.database.models import MemeRecord
     from modules.database.pipeline import PipelineStage
 
-    # --- seed synthetic scraped media --------------------------------------
     db = Database()
     try:
         conn = db.connection
         repo = MemeRepository(conn)
-        _delete_smoke_rows(conn)  # idempotent re-runs
+        _delete_smoke_rows(conn)
 
         scraped_root = ROOT / "data" / "media" / "scraped" / PLATFORM
         scraped_root.mkdir(parents=True, exist_ok=True)
         specs = [
             ("smoke-a", (200, 30, 30), "MEME"),
-            ("smoke-b", (200, 30, 30), "MEME"),  # identical twin of smoke-a
-            ("smoke-c", (30, 160, 30), "OTHER"),  # visually distinct
+            ("smoke-b", (200, 30, 30), "MEME"),
+            ("smoke-c", (30, 160, 30), "OTHER"),
         ]
         for i, (mid, color, label) in enumerate(specs):
             local = scraped_root / f"{mid}.png"
@@ -89,7 +75,6 @@ def main() -> int:
     finally:
         db.close()
 
-    # --- run the real CLI pipeline ------------------------------------------
     proc = subprocess.run(
         [str(PYTHON), str(ROOT / "launcher.py"), "pipeline", "--platform", PLATFORM],
         cwd=ROOT,
@@ -101,7 +86,6 @@ def main() -> int:
         tail = "\n".join(proc.stderr.splitlines()[-15:])
         print(f"stderr (tail):\n{tail}")
 
-    # --- verify final state ---------------------------------------------------
     db = Database()
     failures: list[str] = []
     try:
@@ -139,7 +123,6 @@ def main() -> int:
     finally:
         db.close()
 
-    # --- cleanup ----------------------------------------------------------------
     db = Database()
     try:
         _delete_smoke_rows(db.connection)
@@ -157,7 +140,6 @@ def main() -> int:
         "works end to end."
     )
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

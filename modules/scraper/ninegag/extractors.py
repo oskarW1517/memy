@@ -1,7 +1,3 @@
-"""
-9gag feed and post parsing — uses selectors only, no business logic.
-"""
-
 from __future__ import annotations
 
 import re
@@ -21,12 +17,10 @@ if TYPE_CHECKING:
 _GAG_ID_RE = re.compile(r"/gag/([A-Za-z0-9]+)")
 _DIGITS_RE = re.compile(r"\d+")
 
-
 @dataclass
 class RawFeedItem:
     post_id: str
     source_url: str | None
-
 
 @dataclass
 class RawPostData:
@@ -41,11 +35,9 @@ class RawPostData:
     platform_tags: list[str]
     outer_html: str
 
-
 def feed_url_for_mode(mode: str) -> str:
     key = mode.strip().lower().replace("-", "_")
     return S.FEED_URLS.get(key, S.FEED_URLS["trending"])
-
 
 def _first_text(element: WebElement, css_list: tuple[str, ...]) -> str | None:
     for css in css_list:
@@ -58,13 +50,11 @@ def _first_text(element: WebElement, css_list: tuple[str, ...]) -> str | None:
             continue
     return None
 
-
 def _parse_count(text: str | None) -> int | None:
     if not text:
         return None
     match = _DIGITS_RE.search(text.replace(",", ""))
     return int(match.group()) if match else None
-
 
 def _extract_post_id(element: WebElement) -> str | None:
     attr = element.get_attribute(S.POST_ID_ATTR)
@@ -81,9 +71,7 @@ def _extract_post_id(element: WebElement) -> str | None:
             continue
     return None
 
-
 def discover_feed_items(driver: WebDriver) -> list[RawFeedItem]:
-    """Parse currently visible feed cards (caller handles scroll + dedupe)."""
     items: list[RawFeedItem] = []
     seen: set[str] = set()
 
@@ -118,9 +106,7 @@ def discover_feed_items(driver: WebDriver) -> list[RawFeedItem]:
 
     return items
 
-
 def find_post_element(driver: WebDriver, post_id: str) -> WebElement | None:
-    """Re-locate a feed card by post id (stale element recovery)."""
     css = S.POST_BY_ID_TEMPLATE.format(post_id=post_id)
     try:
         return driver.find_element(By.CSS_SELECTOR, css)
@@ -134,9 +120,7 @@ def find_post_element(driver: WebDriver, post_id: str) -> WebElement | None:
                     continue
     return None
 
-
 def extract_post(driver: WebDriver, post_id: str) -> RawPostData | None:
-    """Parse a single post card into raw fields."""
     element = find_post_element(driver, post_id)
     if element is None:
         return None
@@ -163,8 +147,6 @@ def extract_post(driver: WebDriver, post_id: str) -> RawPostData | None:
             except NoSuchElementException:
                 continue
             for img in imgs:
-                # data-src first: lazy-loaded cards keep the full asset there,
-                # while src often holds a 100x100 share thumbnail.
                 src = (
                     img.get_attribute("data-src") or img.get_attribute("src") or ""
                 ).strip()

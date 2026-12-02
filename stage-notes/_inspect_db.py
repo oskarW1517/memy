@@ -1,5 +1,3 @@
-"""Inspect the pipeline DB: tables, 9gag rows per table. Read-only."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -8,7 +6,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "metadata" / "sqlite" / "meme_engine.db"
-
 
 def main() -> int:
     conn = sqlite3.connect(DB)
@@ -31,7 +28,6 @@ def main() -> int:
         for r in rows:
             print("   ", r)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

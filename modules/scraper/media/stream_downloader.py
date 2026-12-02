@@ -1,7 +1,3 @@
-"""
-Streamed HTTP media download with validation (no blind body saves).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +15,6 @@ DEFAULT_CHUNK_SIZE = 64 * 1024
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024
 MIN_HEADER_BYTES = 16
 
-
 @dataclass(frozen=True)
 class DownloadResult:
     path: Path
@@ -27,10 +22,8 @@ class DownloadResult:
     byte_size: int
     sha256: str
 
-
 class MediaDownloadError(RuntimeError):
     pass
-
 
 def _parse_content_length(header: str | None) -> int | None:
     if not header:
@@ -39,7 +32,6 @@ def _parse_content_length(header: str | None) -> int | None:
         return int(header.strip())
     except ValueError:
         return None
-
 
 def stream_download_url(
     media_url: str,
@@ -50,9 +42,6 @@ def stream_download_url(
     max_bytes: int = DEFAULT_MAX_BYTES,
     user_agent: str = "MemeEngine/1.0",
 ) -> DownloadResult:
-    """
-    Stream ``media_url`` to disk after validating headers and magic bytes.
-    """
     dest_dir.mkdir(parents=True, exist_ok=True)
     request = Request(
         media_url,

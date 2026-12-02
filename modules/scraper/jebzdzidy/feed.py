@@ -1,7 +1,3 @@
-"""
-JBZD feed iteration — incremental scroll, dedupe, stale-safe rediscovery.
-"""
-
 from __future__ import annotations
 
 import random
@@ -16,20 +12,13 @@ from modules.scraper.jebzdzidy.extractors import discover_feed_posts
 if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
 
-
 @dataclass
 class JebzdzidyFeedState:
     seen_post_ids: set[str] = field(default_factory=set)
     collected: int = 0
     scroll_rounds: int = 0
 
-
 class JebzdzidyFeedIterator:
-    """
-    Yields ``FeedPostRef`` from live feed DOM (stage 1 only).
-
-    Re-queries DOM each round — does not cache WebElements.
-    """
 
     def __init__(
         self,

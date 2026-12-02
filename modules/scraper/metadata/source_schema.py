@@ -1,9 +1,3 @@
-"""
-Source metadata — captured at scrape time from the platform.
-
-Do NOT mix with derived fields (OCR, NSFW, language, embeddings).
-"""
-
 from __future__ import annotations
 
 import json
@@ -11,10 +5,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-
 @dataclass
 class SourceMetadata:
-    """Normalized platform-origin fields only."""
 
     meme_id: str
     platform: str
@@ -30,6 +22,7 @@ class SourceMetadata:
     post_timestamp: str | None = None
     caption_text: str | None = None
     platform_tags: list[str] = field(default_factory=list)
+    categories: list[str] = field(default_factory=list)
     local_file_path: str | None = None
     mime_type: str | None = None
 

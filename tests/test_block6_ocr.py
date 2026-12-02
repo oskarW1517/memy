@@ -1,5 +1,3 @@
-"""Block 6 — OCR + language detection tests."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -23,9 +21,7 @@ from modules.ocr.engine import (
 from modules.ocr.language import SUPPORTED_LANGUAGES, detect_language
 from modules.ocr.processor import process_meme_ocr
 
-
 class StubEngine(BaseOcrEngine):
-    """In-memory engine for chain tests (no torch/opencv needed)."""
 
     def __init__(
         self,
@@ -46,9 +42,7 @@ class StubEngine(BaseOcrEngine):
             text=self._text, confidence=self._confidence, engine=self.name
         )
 
-
 def _row(meme_id: str, sanitized=None, local=None) -> sqlite3.Row:
-    """Build a real ``sqlite3.Row`` shaped like the launcher query."""
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     row = conn.execute(
@@ -61,7 +55,6 @@ def _row(meme_id: str, sanitized=None, local=None) -> sqlite3.Row:
     ).fetchone()
     conn.close()
     return row
-
 
 class DetectLanguageTests(unittest.TestCase):
     def test_polish_diacritics_detected(self) -> None:
@@ -83,7 +76,6 @@ class DetectLanguageTests(unittest.TestCase):
     def test_supported_languages_constant(self) -> None:
         self.assertIn("pl", SUPPORTED_LANGUAGES)
         self.assertIn("en", SUPPORTED_LANGUAGES)
-
 
 class OcrEngineChainTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -125,7 +117,6 @@ class OcrEngineChainTests(unittest.TestCase):
     def test_missing_file_raises(self) -> None:
         with self.assertRaises(OcrError):
             run_ocr_on_image(self.tmp / "nope.png", engines=[StubEngine()])
-
 
 class ProcessMemeOcrTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -173,9 +164,7 @@ class ProcessMemeOcrTests(unittest.TestCase):
         )
         self.assertTrue(result.ok, msg=result.reason)
 
-
 class OcrPipelineDbTests(unittest.TestCase):
-    """process_meme_ocr + repository: sanitized -> ocr_complete stage advance."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -222,7 +211,6 @@ class OcrPipelineDbTests(unittest.TestCase):
         )
         self.assertTrue(result.ok, msg=result.reason)
 
-        # Mirror launcher flow: persist OCR + advance stage.
         self.repo.set_ocr_result(
             "meme-ocr-1", result.text, result.language, result.confidence
         )
@@ -247,7 +235,5 @@ class OcrPipelineDbTests(unittest.TestCase):
         cols = {r[1] for r in self.db.connection.execute("PRAGMA table_info(memes)")}
         self.assertIn("ocr_confidence", cols)
 
-
 if __name__ == "__main__":
     unittest.main()
-

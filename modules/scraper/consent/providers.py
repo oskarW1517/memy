@@ -1,7 +1,3 @@
-"""
-Provider-specific consent detectors (minimal safe interaction only).
-"""
-
 from __future__ import annotations
 
 from selenium.common.exceptions import StaleElementReferenceException
@@ -16,9 +12,7 @@ from modules.scraper.consent.handler import (
 )
 from selenium.webdriver.remote.webdriver import WebDriver
 
-
 class SourcepointConsentHandler(ConsentHandler):
-    """Sourcepoint / privacy-mgmt overlays (common on 9gag)."""
 
     IFRAME_HINTS = ("privacy-mgmt.com", "sourcepoint", "sp_message")
     BUTTON_SELECTORS = (
@@ -33,7 +27,7 @@ class SourcepointConsentHandler(ConsentHandler):
             try:
                 src = (iframe.get_attribute("src") or "").lower()
             except StaleElementReferenceException:
-                continue  # page re-rendered between find and inspect
+                continue
             if any(h in src for h in self.IFRAME_HINTS):
                 return ConsentState(
                     provider=ConsentProvider.SOURCEPOINT,
@@ -45,16 +39,13 @@ class SourcepointConsentHandler(ConsentHandler):
     def attempt_safe_interaction(
         self, driver: WebDriver, state: ConsentState
     ) -> ConsentInteractionResult:
-        # Pre-Block-4: do not auto-click Accept All — escalate for human.
         return ConsentInteractionResult(
             outcome=ConsentOutcome.REQUIRES_HUMAN,
             provider=ConsentProvider.SOURCEPOINT,
             message="Sourcepoint CMP detected — manual dismiss required in V1.",
         )
 
-
 class InMobiCmpConsentHandler(ConsentHandler):
-    """InMobi CMP (observed on jbzd.com.pl)."""
 
     SCRIPT_HINTS = ("cmp.inmobi.com", "choice.js")
 
@@ -63,7 +54,7 @@ class InMobiCmpConsentHandler(ConsentHandler):
             try:
                 src = (script.get_attribute("src") or "").lower()
             except StaleElementReferenceException:
-                continue  # page re-rendered between find and inspect
+                continue
             if any(h in src for h in self.SCRIPT_HINTS):
                 return ConsentState(
                     provider=ConsentProvider.INMOBI_CMP,
@@ -87,7 +78,6 @@ class InMobiCmpConsentHandler(ConsentHandler):
             provider=ConsentProvider.INMOBI_CMP,
             message="InMobi CMP detected — manual dismiss required in V1.",
         )
-
 
 def default_consent_handler() -> "CompositeConsentHandler":
     from modules.scraper.consent.handler import CompositeConsentHandler

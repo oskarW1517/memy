@@ -1,7 +1,3 @@
-"""
-Normalize JBZD post-page extractions into ``SourceMetadata``.
-"""
-
 from __future__ import annotations
 
 import re
@@ -12,15 +8,12 @@ from modules.scraper.metadata.source_schema import SourceMetadata
 
 _SLUG_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
 
 def build_meme_id(post_id: str) -> str:
     slug = _SLUG_RE.sub("_", post_id).strip("_")[:80]
     return f"jebzdzidy_{slug}"
-
 
 def normalize_post(
     extracted: PostPageExtraction,
@@ -31,7 +24,6 @@ def normalize_post(
     mime_type: str | None = None,
     media_url: str | None = None,
 ) -> SourceMetadata:
-    """Map stage-2 extraction to source-only metadata."""
     final_media = media_url or extracted.media_url or discovered_media_url or ""
     return SourceMetadata(
         meme_id=build_meme_id(extracted.post_id),
@@ -45,8 +37,10 @@ def normalize_post(
         author_username=extracted.author_username,
         likes_count=extracted.likes_count,
         comments_count=extracted.comments_count,
+        post_timestamp=extracted.posted_at,
         caption_text=extracted.title,
         platform_tags=list(extracted.platform_tags),
+        categories=list(extracted.categories),
         local_file_path=local_file_path,
         mime_type=mime_type,
     )

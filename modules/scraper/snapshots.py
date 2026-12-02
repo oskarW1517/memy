@@ -1,7 +1,3 @@
-"""
-Raw scrape snapshot writer for parser recovery and debugging.
-"""
-
 from __future__ import annotations
 
 import gzip
@@ -17,7 +13,6 @@ from modules.scraper.metadata.source_schema import SourceMetadata
 from modules.scraper.observability import ScrapeObservabilityNotes
 from modules.utils.paths import scrape_snapshots_dir
 
-
 @dataclass(frozen=True)
 class SnapshotPaths:
     root: Path
@@ -28,7 +23,6 @@ class SnapshotPaths:
     media_resolution_json: Path
     source_fidelity_json: Path
     observability_json: Path
-
 
 def snapshot_paths(platform: str, meme_id: str) -> SnapshotPaths:
     root = scrape_snapshots_dir(platform, meme_id)
@@ -43,7 +37,6 @@ def snapshot_paths(platform: str, meme_id: str) -> SnapshotPaths:
         observability_json=root.joinpath("observability.json"),
     )
 
-
 def write_scrape_snapshot(
     source: SourceMetadata,
     *,
@@ -51,9 +44,6 @@ def write_scrape_snapshot(
     media_resolution: MediaResolutionMetadata | None = None,
     observability: ScrapeObservabilityNotes | None = None,
 ) -> SnapshotPaths:
-    """
-    Persist normalized **source** metadata and optional debug artifacts.
-    """
     paths = snapshot_paths(source.platform, source.meme_id)
     paths.root.mkdir(parents=True, exist_ok=True)
 

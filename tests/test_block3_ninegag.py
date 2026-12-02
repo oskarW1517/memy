@@ -1,5 +1,3 @@
-"""Block 3 — 9gag parser, normalizer, feed dedupe tests."""
-
 from __future__ import annotations
 
 import json
@@ -14,7 +12,6 @@ from modules.scraper.ninegag.feed import NineGagFeedIterator
 from modules.scraper.ninegag.normalizers import build_meme_id, normalize_post
 from modules.scraper.platforms.registry import get_platform_capabilities
 from modules.scraper.snapshots import write_scrape_snapshot
-
 
 class Block3NineGagNormalizerTests(unittest.TestCase):
     def test_build_meme_id(self) -> None:
@@ -37,7 +34,6 @@ class Block3NineGagNormalizerTests(unittest.TestCase):
         self.assertEqual(source.platform, "9gag")
         self.assertEqual(source.likes_count, 100)
         self.assertNotIn("ocr_text", source.to_dict())
-
 
 class Block3FeedDedupeTests(unittest.TestCase):
     def test_feed_iterator_dedupes_and_respects_limit(self) -> None:
@@ -65,7 +61,6 @@ class Block3FeedDedupeTests(unittest.TestCase):
 
         self.assertEqual(collected, ["p1", "p2", "p3"])
 
-
 class Block3SnapshotTests(unittest.TestCase):
     def test_write_scrape_snapshot_files(self) -> None:
         source = SourceMetadata(
@@ -90,16 +85,13 @@ class Block3SnapshotTests(unittest.TestCase):
             self.assertEqual(data["original_post_id"], "test1")
             self.assertTrue(paths.page_html_gz.is_file())
 
-
 class Block3PlatformCapabilitiesTests(unittest.TestCase):
     def test_ninegag_capabilities(self) -> None:
         caps = get_platform_capabilities("9gag")
         self.assertTrue(caps.supports_video)
         self.assertFalse(caps.requires_login)
 
-
 class Block3NineGagMediaResolverTests(unittest.TestCase):
-    """Feed thumbnails must be upgraded to full-size CDN assets."""
 
     def _resolve(self, url: str, post_id: str | None = None):
         from modules.scraper.ninegag.media_resolver import NineGagMediaResolver
@@ -124,7 +116,6 @@ class Block3NineGagMediaResolverTests(unittest.TestCase):
             "1685593389.6421_XAHana_100x100.jpg"
         )
         resolved = self._resolve(thumb)
-        # No photo id in URL and no post_id hint -> keep the discovered URL.
         self.assertEqual(resolved.preferred_download_url, thumb)
 
     def test_full_size_photo_url_kept_as_canonical(self) -> None:
@@ -136,7 +127,6 @@ class Block3NineGagMediaResolverTests(unittest.TestCase):
         url = "https://video-9gag-fun.9cache.com/video/abc123.mp4"
         resolved = self._resolve(url, post_id="abc123")
         self.assertEqual(resolved.preferred_download_url, url)
-
 
 if __name__ == "__main__":
     unittest.main()

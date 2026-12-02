@@ -1,10 +1,7 @@
-"""
-JBZD feed discovery (stage 1) and post-page extraction (stage 2).
-"""
-
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
@@ -26,21 +23,18 @@ if TYPE_CHECKING:
 
 _OBR_ID_RE = re.compile(r"/obr/(\d+)")
 _DIGITS_RE = re.compile(r"\d+")
-
+_RELATIVE_TIME_RE = re.compile(r"(\d+)\s*(min|godz|minut|dni|tyg)", re.IGNORECASE)
 
 def feed_url_for_mode(mode: str) -> str:
     key = mode.strip().lower().replace("-", "_")
     return S.FEED_URLS.get(key, S.FEED_URLS["home"])
 
-
 def _parse_post_id_from_href(href: str) -> str | None:
     match = _OBR_ID_RE.search(href)
     return match.group(1) if match else None
 
-
 def _absolute_url(path: str) -> str:
     return urljoin(S.CANONICAL_ORIGIN, path)
-
 
 def _parse_count(text: str | None) -> int | None:
     if not text:
@@ -48,14 +42,11 @@ def _parse_count(text: str | None) -> int | None:
     match = _DIGITS_RE.search(text.replace(",", "").replace(" ", ""))
     return int(match.group()) if match else None
 
-
 def _text_contains_markers(text: str, markers: tuple[str, ...]) -> bool:
     lower = text.lower()
     return any(m in lower for m in markers)
 
-
 def discover_feed_posts(driver: WebDriver) -> list[FeedPostRef]:
-    """Stage 1 — collect post references from current feed DOM."""
     refs: list[FeedPostRef] = []
     seen: set[str] = set()
 
@@ -99,9 +90,7 @@ def discover_feed_posts(driver: WebDriver) -> list[FeedPostRef]:
 
     return refs
 
-
 def try_expand_collapsed_in_article(driver: WebDriver, article: WebElement) -> bool:
-    """Click expand control if collapsed image marker present."""
     try:
         text = (article.text or "").lower()
         if not _text_contains_markers(text, S.FEED_COLLAPSED_TEXT_MARKERS):
@@ -114,16 +103,11 @@ def try_expand_collapsed_in_article(driver: WebDriver, article: WebElement) -> b
                     return True
                 except Exception:
                     continue
-        # Fallback: click article link to open post page (handled in stage 2).
         return False
     except StaleElementReferenceException:
         return False
 
-
 def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction | None:
-    """
-    Stage 2 — post page is source of truth for media and metadata.
-    """
     if not ref.permalink:
         return None
 
@@ -177,6 +161,8 @@ def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction
         author = _first_text(driver, S.POST_AUTHOR_SELECTORS)
         likes = _parse_count(_first_text(driver, S.POST_PLUS_SELECTORS))
         comments = _parse_count(_first_text(driver, S.POST_COMMENT_SELECTORS))
+        posted_at = _parse_post_time(driver)
+        categories = _extract_categories(driver)
 
         tags: list[str] = []
         for css in S.POST_TAG_SELECTORS:
@@ -198,6 +184,8 @@ def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction
             author_username=author,
             likes_count=likes,
             comments_count=comments,
+            posted_at=posted_at,
+            categories=categories,
             platform_tags=tags,
             page_html=driver.page_source,
             expand_click_required=expand_required,
@@ -211,7 +199,6 @@ def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction
             except Exception:
                 pass
 
-
 def _first_text(driver: WebDriver, css_list: tuple[str, ...]) -> str | None:
     for css in css_list:
         try:
@@ -222,3 +209,50 @@ def _first_text(driver: WebDriver, css_list: tuple[str, ...]) -> str | None:
         except NoSuchElementException:
             continue
     return None
+
+def _parse_post_time(driver: WebDriver) -> str | None:
+    for css in S.POST_TIME_SELECTORS:
+        try:
+            el = driver.find_element(By.CSS_SELECTOR, css)
+        except NoSuchElementException:
+            continue
+
+        raw_date = (el.get_attribute("data-date") or "").strip()
+        if raw_date:
+            try:
+                return datetime.strptime(raw_date, "%Y-%m-%d %H:%M:%S").isoformat()
+            except ValueError:
+                pass
+
+        text = (el.text or "").strip().lower()
+        match = _RELATIVE_TIME_RE.search(text)
+        if match:
+            amount = int(match.group(1))
+            unit = match.group(2).lower()
+            delta = {
+                "min": timedelta(minutes=amount),
+                "minut": timedelta(minutes=amount),
+                "godz": timedelta(hours=amount),
+                "dni": timedelta(days=amount),
+                "tyg": timedelta(weeks=amount),
+            }[unit]
+            return (datetime.now(timezone.utc) - delta).replace(
+                microsecond=0
+            ).isoformat()
+        if text.startswith("wczoraj"):
+            return (datetime.now(timezone.utc) - timedelta(days=1)).replace(
+                hour=12, minute=0, second=0, microsecond=0
+            ).isoformat()
+    return None
+
+def _extract_categories(driver: WebDriver) -> list[str]:
+    categories: list[str] = []
+    for css in S.POST_CATEGORY_SELECTORS:
+        for el in driver.find_elements(By.CSS_SELECTOR, css):
+            try:
+                name = (el.text or "").strip()
+                if name and name not in categories:
+                    categories.append(name)
+            except StaleElementReferenceException:
+                continue
+    return categories

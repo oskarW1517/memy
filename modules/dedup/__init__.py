@@ -1,5 +1,3 @@
-"""Duplicate engine (Block 7, PRD Component E)."""
-
 from modules.dedup.engine import (
     EXACT_COSINE_MIN,
     REVIEW_COSINE_MIN,

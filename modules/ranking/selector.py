@@ -1,5 +1,3 @@
-"""Selection of upload candidates based on quality scoring."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -16,10 +14,8 @@ from modules.ranking.scorer import (
     score_uniqueness,
 )
 
-
 @dataclass(frozen=True)
 class RankedCandidate:
-    """Result of ranking operation for a single meme."""
 
     meme_id: str
     score: float
@@ -29,30 +25,15 @@ class RankedCandidate:
     likes_count: int | None
     comments_count: int | None
 
-
 def select_upload_candidates(
     connection: sqlite3.Connection,
     config: RankingConfig,
     *,
     platform: str | None = None,
 ) -> list[RankedCandidate]:
-    """Find the best memes to upload based on ranking criteria.
-
-    Args:
-        connection: SQLite connection.
-        config: Ranking configuration.
-        platform: Filter by source platform if provided.
-
-    Returns:
-        A sorted list of candidates with scores (best first), capped at
-        ``config.rules.max_candidates``.
-    """
     rules = config.rules
     profile = config.preferred_language_profile()
 
-    # 1. Fetch candidates that pass the hard filters:
-    #    - upload_status is NOT set (not uploaded yet)
-    #    - duplicate_status is NOT in the exclusion list
     sql = """
         SELECT
             meme_id,
@@ -73,7 +54,6 @@ def select_upload_candidates(
         sql += " AND source_platform = ?"
         params.append(platform)
 
-    # Hard language filter when a profile is configured.
     if profile and profile.preferred_languages:
         placeholders = ", ".join(["?"] * len(profile.preferred_languages))
         sql += f" AND detected_language IN ({placeholders})"
@@ -81,7 +61,6 @@ def select_upload_candidates(
 
     rows = connection.execute(sql, params).fetchall()
 
-    # 2. Score each candidate that passed the hard filters.
     candidates: list[RankedCandidate] = []
     for row in rows:
         likes = row["likes_count"] or 0
@@ -122,6 +101,5 @@ def select_upload_candidates(
                 )
             )
 
-    # 3. Sort by score descending and return the top N.
     candidates.sort(key=lambda c: c.score, reverse=True)
     return candidates[: rules.max_candidates]

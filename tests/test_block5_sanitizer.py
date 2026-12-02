@@ -1,5 +1,3 @@
-"""Block 5 — Media sanitizer + validation tests."""
-
 from __future__ import annotations
 
 import tempfile
@@ -19,18 +17,14 @@ from modules.scraper.media.sanitizer import (
     sanitize_meme,
 )
 
-
 def _build_exif() -> bytes:
-    """EXIF payload with one tag: Make = 'TEST' (built via Pillow)."""
     exif = Image.Exif()
     exif[0x010F] = "TEST"
     return exif.tobytes()
 
-
 def _make_jpeg_with_exif(path: Path) -> None:
     img = Image.new("RGB", (8, 8), color=(255, 0, 0))
     img.save(path, "JPEG", exif=_build_exif())
-
 
 class SanitizeFileTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -98,9 +92,7 @@ class SanitizeFileTests(unittest.TestCase):
                 self.tmp / "nope.jpg", self.tmp / "out" / "meme-006.jpg"
             )
 
-
 class SanitizeMemePipelineTests(unittest.TestCase):
-    """sanitize_meme + repository: scraped -> sanitized stage advance."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -152,7 +144,6 @@ class SanitizeMemePipelineTests(unittest.TestCase):
         )
         self.assertTrue(result.sanitized_path.is_file())
 
-        # Mirror launcher flow: persist path + advance stage.
         self.repo.set_sanitized_path("meme-pipe-1", str(result.sanitized_path))
         self.repo.set_pipeline_stage("meme-pipe-1", PipelineStage.SANITIZED)
 
@@ -184,7 +175,6 @@ class SanitizeMemePipelineTests(unittest.TestCase):
 
         self.assertFalse(result.ok)
         self.assertIn("missing", result.reason or "")
-
 
 if __name__ == "__main__":
     unittest.main()

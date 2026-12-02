@@ -1,27 +1,17 @@
-"""
-Canonical media resolution — thumbnail → preview → canonical → download URL.
-
-The downloader must never assume feed thumbnails are the final media asset.
-"""
-
 from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
 from typing import Any
 
-
 class MediaFidelityTier(enum.StrEnum):
-    """Source fidelity tier for ranking and embedding quality (future)."""
 
     THUMBNAIL = "thumbnail"
     PREVIEW = "preview"
     CANONICAL = "canonical"
     TRANSCODED = "transcoded"
 
-
 class ResolutionSource(enum.StrEnum):
-    """Where the resolved URL came from."""
 
     FEED_DOM = "feed_dom"
     POST_PAGE_DOM = "post_page_dom"
@@ -29,10 +19,8 @@ class ResolutionSource(enum.StrEnum):
     BROWSER_FETCH = "browser_fetch"
     FALLBACK_HEURISTIC = "fallback_heuristic"
 
-
 @dataclass
 class MediaResolutionAttempt:
-    """One fallback attempt during resolution."""
 
     url: str
     tier: MediaFidelityTier
@@ -40,10 +28,8 @@ class MediaResolutionAttempt:
     success: bool
     reason: str | None = None
 
-
 @dataclass
 class CanonicalMediaUrls:
-    """Resolved URL tiers before download."""
 
     thumbnail_url: str | None = None
     preview_url: str | None = None
@@ -51,7 +37,6 @@ class CanonicalMediaUrls:
     preferred_download_url: str | None = None
 
     def best_available(self) -> str | None:
-        """Highest-quality URL available for download."""
         for url in (
             self.preferred_download_url,
             self.canonical_url,
@@ -62,14 +47,8 @@ class CanonicalMediaUrls:
                 return url
         return None
 
-
 @dataclass
 class MediaResolutionMetadata:
-    """
-    Full resolution trace for snapshots and future ranking.
-
-    Tracks original discovery URL, canonical resolution, and fallbacks.
-    """
 
     original_discovered_url: str
     thumbnail_url: str | None = None
@@ -125,14 +104,8 @@ class MediaResolutionMetadata:
             ],
         }
 
-
 @dataclass
 class SourceFidelityMetadata:
-    """
-    Source-side fidelity flags (not derived analyzer output).
-
-    Future ranking / embedding quality may weight canonical > preview > thumbnail.
-    """
 
     has_thumbnail: bool = False
     has_preview: bool = False
@@ -160,9 +133,7 @@ class SourceFidelityMetadata:
             "selected_tier": self.selected_tier.value if self.selected_tier else None,
         }
 
-
 def infer_fidelity_tier_from_url(url: str) -> MediaFidelityTier:
-    """Heuristic tier guess from URL path (platform-specific rules override in resolvers)."""
     lower = url.lower()
     if any(x in lower for x in ("100x100", "thumbnail", "thumb", "/small/")):
         return MediaFidelityTier.THUMBNAIL

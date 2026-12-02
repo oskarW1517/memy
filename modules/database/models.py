@@ -1,16 +1,10 @@
-"""
-Typed records for database rows.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-
 @dataclass
 class MemeRecord:
-    """Subset of ``memes`` columns for inserts/updates."""
 
     meme_id: str
     source_platform: str | None = None
@@ -29,6 +23,8 @@ class MemeRecord:
     author_username: str | None = None
     likes_count: int | None = None
     comments_count: int | None = None
+    tags: str | None = None
+    categories: str | None = None
     nsfw_flag: int | None = None
     duplicate_status: str = "unique"
     collection_id: str | None = None
@@ -55,6 +51,8 @@ class MemeRecord:
             "author_username": self.author_username,
             "likes_count": self.likes_count,
             "comments_count": self.comments_count,
+            "tags": self.tags,
+            "categories": self.categories,
             "nsfw_flag": self.nsfw_flag,
             "duplicate_status": self.duplicate_status,
             "collection_id": self.collection_id,
@@ -62,7 +60,6 @@ class MemeRecord:
             "upload_status": self.upload_status,
             "human_review_required": self.human_review_required,
         }
-
 
 @dataclass
 class PipelineState:
@@ -72,7 +69,6 @@ class PipelineState:
     stage_updated_at: str
     failure_reason: str | None = None
     retryable: bool = True
-
 
 @dataclass
 class EmbeddingTask:
@@ -90,7 +86,6 @@ class EmbeddingTask:
     attempt_count: int = 0
     max_attempts: int = 3
     last_error: str | None = None
-
 
 @dataclass
 class SimilarMeme:

@@ -1,14 +1,7 @@
-"""Find project modules that are never imported (dead code candidates).
-
-Scans launcher.py + modules/ + dashboard/ + tests/, resolves absolute and
-relative imports, and reports which .py files nothing references. Files only
-referenced by tests are reported separately.
-"""
 import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-
 
 def collect_files():
     files = [ROOT / "launcher.py"]
@@ -18,9 +11,7 @@ def collect_files():
             files.extend(sorted(base.rglob("*.py")))
     return files
 
-
 FILES = collect_files()
-
 
 def dotname(p: Path) -> str:
     rel = p.relative_to(ROOT).with_suffix("")
@@ -29,21 +20,17 @@ def dotname(p: Path) -> str:
         parts = parts[:-1]
     return ".".join(parts)
 
-
 FILE_DOTS = {dotname(f): f for f in FILES}
 
-# imported[dotted_module_path] -> set of files that import it
 imported: dict[str, set[Path]] = {}
-
 
 def record(name: str, src: Path) -> None:
     if name and (name in FILE_DOTS or any(k.startswith(name + ".") for k in FILE_DOTS)):
         imported.setdefault(name, set()).add(src)
 
-
 for f in FILES:
     tree = ast.parse(f.read_text(encoding="utf-8"))
-    pkg_parts = list(f.relative_to(ROOT).parent.parts)  # e.g. ["modules", "ranking"]
+    pkg_parts = list(f.relative_to(ROOT).parent.parts)
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -67,7 +54,7 @@ test_files = set(FILES) - prod_files
 print("== NEVER IMPORTED (dead code candidates) ==")
 for dot in sorted(FILE_DOTS):
     if FILE_DOTS[dot].name == "__init__.py":
-        continue  # package init is used whenever its parent path is imported
+        continue
     users = imported.get(dot, set())
     if not users:
         print(f"  {dot}   <- nothing imports it")

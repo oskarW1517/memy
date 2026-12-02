@@ -1,7 +1,3 @@
-"""
-Scraper observability notes — persisted in snapshots for debugging and audits.
-"""
-
 from __future__ import annotations
 
 import json
@@ -11,14 +7,8 @@ from typing import Any
 
 from modules.scraper.api_assist import BrowserApiAssistState
 
-
 @dataclass
 class ScrapeObservabilityNotes:
-    """
-    Records how a scrape run resolved media and handled friction.
-
-    Saved alongside per-meme snapshots (``observability.json``).
-    """
 
     platform: str
     api_assist_used: bool = False
@@ -29,7 +19,7 @@ class ScrapeObservabilityNotes:
     consent_outcome: str | None = None
     expand_click_required: bool = False
     two_stage_extraction: bool = False
-    extraction_stage: str | None = None  # feed | post_page
+    extraction_stage: str | None = None
     notes: list[str] = field(default_factory=list)
 
     @classmethod

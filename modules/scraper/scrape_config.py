@@ -1,7 +1,3 @@
-"""
-Load human-maintained scrape targets from ``inputs/`` (read-only).
-"""
-
 from __future__ import annotations
 
 import json
@@ -9,7 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from modules.utils.paths import inputs_dir
-
 
 @dataclass(frozen=True)
 class ScrapeTarget:
@@ -19,7 +14,6 @@ class ScrapeTarget:
     limit: int
     persona_id: str
     notes: str = ""
-
 
 def load_scrape_targets(path: Path | None = None) -> list[ScrapeTarget]:
     config_path = path or inputs_dir("scrape_targets.json")
@@ -37,7 +31,6 @@ def load_scrape_targets(path: Path | None = None) -> list[ScrapeTarget]:
             )
         )
     return targets
-
 
 def get_target_for_platform(
     platform: str, path: Path | None = None

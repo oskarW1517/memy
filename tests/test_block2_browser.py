@@ -1,5 +1,3 @@
-"""Block 2 — browser manager and scraper session architecture tests."""
-
 from __future__ import annotations
 
 import tempfile
@@ -20,7 +18,6 @@ from modules.database.models import MemeRecord
 from modules.database.pipeline import PipelineStage
 from modules.scraper.context import ScrapeContext, ScraperPurpose
 
-
 class Block2PersonaPathTests(unittest.TestCase):
     def test_authenticated_and_anonymous_profiles_are_separate(self) -> None:
         auth = chrome_user_data_dir("test-persona", BrowserSessionMode.AUTHENTICATED)
@@ -28,7 +25,6 @@ class Block2PersonaPathTests(unittest.TestCase):
         self.assertNotEqual(auth, anon)
         self.assertTrue(str(auth).endswith("chrome-data") or auth.name == "chrome-data")
         self.assertIn("anonymous", anon.name)
-
 
 class Block2ProfileLockTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -81,7 +77,6 @@ class Block2ProfileLockTests(unittest.TestCase):
         )
         self.assertFalse(report.is_locked)
 
-
 class Block2SchemaV2Tests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -131,7 +126,6 @@ class Block2SchemaV2Tests(unittest.TestCase):
         self.assertEqual(task.retry_count, 1)
         self.assertIsNotNone(task.locked_at)
 
-
 class Block2ScraperContextTests(unittest.TestCase):
     def test_scrape_context_modes(self) -> None:
         auth = ScrapeContext(
@@ -147,7 +141,6 @@ class Block2ScraperContextTests(unittest.TestCase):
         )
         self.assertTrue(auth.is_authenticated)
         self.assertTrue(anon.is_anonymous)
-
 
 if __name__ == "__main__":
     unittest.main()

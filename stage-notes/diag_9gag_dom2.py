@@ -1,11 +1,3 @@
-"""One-off DOM diagnostic for 9gag trending feed (authenticated persona-1).
-
-Dumps every img/video inside each <article> card with sizes, so we can pick
-the real post-media selector (vs UI icons/avatars) in selectors.py.
-
-Run: venv\\Scripts\\python.exe stage-notes\\diag_9gag_dom2.py
-"""
-
 import sys
 import time
 from pathlib import Path
@@ -13,9 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from modules.browser_manager.chrome_driver import create_chrome_driver  # noqa: E402
-from modules.browser_manager.session_mode import BrowserSessionMode  # noqa: E402
-
+from modules.browser_manager.chrome_driver import create_chrome_driver
+from modules.browser_manager.session_mode import BrowserSessionMode
 
 def main() -> int:
     driver = create_chrome_driver("persona-1", BrowserSessionMode.AUTHENTICATED)
@@ -70,7 +61,6 @@ def main() -> int:
     finally:
         driver.quit()
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,7 +1,3 @@
-"""
-Database configuration loaded from environment / ``.env``.
-"""
-
 from __future__ import annotations
 
 import os
@@ -10,16 +6,13 @@ from pathlib import Path
 
 from modules.utils.paths import get_project_root, sqlite_db_path
 
-
 @dataclass(frozen=True)
 class DatabaseConfig:
-    """Runtime database settings."""
 
     db_path: Path
     clip_embedding_dimensions: int
-    vector_backend: str  # auto | sqlite-vec | sqlite-vss
+    vector_backend: str
     sqlite_vss_extension_path: Path | None
-
 
 def _env_path(name: str, default: Path) -> Path:
     raw = os.environ.get(name, "").strip()
@@ -27,9 +20,7 @@ def _env_path(name: str, default: Path) -> Path:
         return default
     return Path(raw).expanduser().resolve()
 
-
 def _load_dotenv_file() -> None:
-    """Load ``.env`` from project root into ``os.environ`` (no extra dependency)."""
     env_file = get_project_root() / ".env"
     if not env_file.is_file():
         return
@@ -42,7 +33,6 @@ def _load_dotenv_file() -> None:
         value = value.strip().strip('"').strip("'")
         if key and key not in os.environ:
             os.environ[key] = value
-
 
 def load_database_config() -> DatabaseConfig:
     _load_dotenv_file()

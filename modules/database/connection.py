@@ -1,7 +1,3 @@
-"""
-SQLite connection lifecycle and schema initialization.
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -17,9 +13,7 @@ from modules.database.vector_extension import (
     load_vector_extension,
 )
 
-
 class Database:
-    """Thread-local style DB handle; one connection per instance."""
 
     def __init__(
         self,
@@ -63,12 +57,9 @@ class Database:
             self._connection.rollback()
             raise
 
-
 _default_db: Database | None = None
 
-
 def get_database(*, reinitialize: bool = False) -> Database:
-    """Return a process-wide default ``Database`` instance."""
     global _default_db
     if _default_db is None or reinitialize:
         if _default_db is not None:

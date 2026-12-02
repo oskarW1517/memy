@@ -1,7 +1,3 @@
-"""
-Platform capability registry.
-"""
-
 from __future__ import annotations
 
 from modules.scraper.platforms.capabilities import PlatformCapabilities
@@ -33,13 +29,11 @@ _REGISTRY: dict[str, PlatformCapabilities] = {
     JEBZDZIDY.platform_id: JEBZDZIDY,
 }
 
-
 def get_platform_capabilities(platform_id: str) -> PlatformCapabilities:
     try:
         return _REGISTRY[platform_id]
     except KeyError as exc:
         raise KeyError(f"Unknown platform: {platform_id!r}") from exc
-
 
 def list_platforms() -> list[PlatformCapabilities]:
     return list(_REGISTRY.values())

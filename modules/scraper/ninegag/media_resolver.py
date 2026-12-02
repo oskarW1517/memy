@@ -1,9 +1,3 @@
-"""
-9gag canonical media resolver (browser-first; URL heuristics only in pre-Block-4).
-
-API-assisted enrichment hooks live in ``api_assist`` — not used for download-only API scraping.
-"""
-
 from __future__ import annotations
 
 import re
@@ -19,7 +13,6 @@ from modules.scraper.media.resolver import BaseMediaResolver
 
 _PHOTO_ID_RE = re.compile(r"/photo/([A-Za-z0-9]+)")
 _THUMB_MARKERS = ("100x100", "thumbnail-facebook", "thumbnail")
-
 
 class NineGagMediaResolver(BaseMediaResolver):
     platform = "9gag"
@@ -96,28 +89,15 @@ class NineGagMediaResolver(BaseMediaResolver):
         return any(m in lower for m in _THUMB_MARKERS)
 
     def _canonical_from_post_id(self, post_id: str) -> str | None:
-        """Deterministic 9gag CDN photo URL from the gag id.
-
-        The feed DOM only exposes ``thumbnail-facebook/..._100x100.jpg`` share
-        icons; full-size assets follow the stable pattern
-        ``img-9gag-fun.9cache.com/photo/{post_id}_460s.jpg`` (verified in
-        feed snapshots, stage-notes/_diag_9gag_media.py).
-        """
         if re.fullmatch(r"[A-Za-z0-9]+", post_id):
             return f"https://img-9gag-fun.9cache.com/photo/{post_id}_460s.jpg"
         return None
 
     def _upgrade_9cache_url(self, thumbnail_url: str) -> str | None:
-        """
-        Heuristic upgrade: thumbnail-facebook path → photo asset path.
-
-        Full fidelity still requires browser/API assist in Block 4+.
-        """
         match = _PHOTO_ID_RE.search(thumbnail_url)
         if match:
             photo_id = match.group(1)
             return f"https://img-9gag-fun.9cache.com/photo/{photo_id}.jpg"
-        # thumbnail-facebook hashes may not include photo id — return None
         if "thumbnail-facebook" in thumbnail_url:
             return None
         return thumbnail_url.replace("100x100", "700b").replace("thumbnail", "photo")

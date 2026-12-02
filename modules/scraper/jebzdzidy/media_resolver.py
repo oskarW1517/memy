@@ -1,7 +1,3 @@
-"""
-JBZD media URL resolution — small/ → normal/, host allowlist aware.
-"""
-
 from __future__ import annotations
 
 from modules.scraper.media.resolution import (
@@ -16,7 +12,6 @@ from modules.scraper.jebzdzidy import selectors as S
 
 _SMALL_TO_NORMAL = "/small/"
 _NORMAL_SEGMENT = "/normal/"
-
 
 class JebzdzidyMediaResolver(BaseMediaResolver):
     platform = "jebzdzidy"
@@ -89,9 +84,7 @@ class JebzdzidyMediaResolver(BaseMediaResolver):
             fallback_attempts=attempts,
         )
 
-
 def is_jbzd_media_url(url: str) -> bool:
-    """Return True if URL looks like JBZD meme media (not UI asset)."""
     lower = url.lower()
     if not any(host in lower for host in ("jbzd.com.pl",)):
         return False
@@ -99,9 +92,7 @@ def is_jbzd_media_url(url: str) -> bool:
         return False
     return "/contents/" in lower or lower.endswith((".mp4", ".webm", ".jpg", ".jpeg", ".png", ".gif", ".webp"))
 
-
 def pick_best_media_url(candidates: list[str]) -> str | None:
-    """Choose best URL from post-page candidates."""
     ranked: list[tuple[int, str]] = []
     for url in candidates:
         if not is_jbzd_media_url(url):

@@ -1,14 +1,9 @@
-"""
-JBZD media download — canonical resolution + validated stream download.
-"""
-
 from __future__ import annotations
 
 from modules.scraper.media.resolution import MediaResolutionMetadata, ResolutionSource
 from modules.scraper.media.resolver import download_resolved_media
 from modules.scraper.media.stream_downloader import DownloadResult
 from modules.scraper.jebzdzidy.media_resolver import JebzdzidyMediaResolver
-
 
 def download_post_media(
     media_url: str,

@@ -1,9 +1,3 @@
-"""
-Background-ready embedding task queue.
-
-Enqueue after OCR — never during scrape. Workers claim tasks with row-level locking.
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -14,10 +8,8 @@ from modules.database.models import EmbeddingTask
 from modules.database.pipeline import EMBEDDING_ENQUEUE_PREREQUISITES, PipelineStage
 from modules.database.meme_repository import MemeRepository
 
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
 
 class EmbeddingTaskQueue:
     def __init__(self, connection: sqlite3.Connection) -> None:
@@ -31,11 +23,6 @@ class EmbeddingTaskQueue:
         priority: int = 0,
         available_at: str | None = None,
     ) -> EmbeddingTask:
-        """
-        Queue CLIP embedding generation for ``meme_id``.
-
-        Caller must have completed OCR (``ocr_complete`` stage) first.
-        """
         stage = self._memes.get_pipeline_stage(meme_id)
         if stage not in EMBEDDING_ENQUEUE_PREREQUISITES:
             raise ValueError(
@@ -67,7 +54,6 @@ class EmbeddingTaskQueue:
         )
 
     def claim_next(self, worker_id: str) -> EmbeddingTask | None:
-        """Claim one pending task for a background worker (SQLite IMMEDIATE)."""
         now = _utc_now()
         self._conn.execute("BEGIN IMMEDIATE")
         try:
@@ -156,7 +142,6 @@ class EmbeddingTaskQueue:
     def requeue_failed(
         self, task_id: str, *, delay_available_at: str | None = None
     ) -> None:
-        """Return a failed task to pending if retries remain."""
         row = self._conn.execute(
             """
             SELECT retry_count, max_attempts FROM embedding_tasks WHERE task_id = ?

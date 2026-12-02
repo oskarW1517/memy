@@ -1,14 +1,7 @@
-"""
-JBZD (jebzdzidy) DOM selectors — isolated from scraper logic.
-
-Canonical origin: https://jbzd.com.pl (jebzdzidy.pl redirects here).
-"""
-
 from __future__ import annotations
 
 CANONICAL_ORIGIN = "https://jbzd.com.pl"
 
-# Feed URLs — V1 hard limits; top_weekly uses home until dedicated filter confirmed.
 FEED_URLS: dict[str, str] = {
     "top_weekly": f"{CANONICAL_ORIGIN}/",
     "trending": f"{CANONICAL_ORIGIN}/gorace",
@@ -16,7 +9,6 @@ FEED_URLS: dict[str, str] = {
     "home": f"{CANONICAL_ORIGIN}/",
 }
 
-# Stage 1 — feed listing.
 FEED_ARTICLE_SELECTORS: tuple[str, ...] = ("article",)
 FEED_POST_LINK_SELECTORS: tuple[str, ...] = (
     "a[href*='/obr/']",
@@ -38,7 +30,6 @@ FEED_LOGIN_WALL_MARKERS: tuple[str, ...] = (
     "zaloguj sie aby zobaczyc",
 )
 
-# Stage 2 — post page (/obr/{id}/{slug}).
 POST_PAGE_MEDIA_IMAGE_SELECTORS: tuple[str, ...] = (
     "img[src*='jbzd.com.pl/contents']",
     "img[src*='i1.jbzd.com.pl']",
@@ -53,22 +44,28 @@ POST_PAGE_VIDEO_SELECTORS: tuple[str, ...] = (
 )
 POST_TITLE_SELECTORS: tuple[str, ...] = ("h1", "h2", ".post-title")
 POST_AUTHOR_SELECTORS: tuple[str, ...] = (
-    "a[href*='/profil/']",
-    "a[href*='/uzytkownik/']",
-    ".author a",
+    ".article-info a[href*='/uzytkownik/']",
+    ".article-info a[href*='/profil/']",
+)
+POST_TIME_SELECTORS: tuple[str, ...] = (
+    "span.article-time[data-date]",
+    "span.article-time",
+)
+POST_CATEGORY_SELECTORS: tuple[str, ...] = (
+    "a.article-category-parent",
+    "a.article-category",
 )
 POST_TAG_SELECTORS: tuple[str, ...] = ("a[href*='/tag/']", ".tag a")
 POST_PLUS_SELECTORS: tuple[str, ...] = (
-    ".plus-count",
-    ".points",
-    "[data-plus]",
+    "span.article-actions-info.plus-type",
+    "span.plus-type",
 )
 POST_COMMENT_SELECTORS: tuple[str, ...] = (
+    ".article-title-comments-count span",
     ".comment-count",
     "a[href*='#comments']",
 )
 
-# Paths to ignore when resolving images (UI assets).
 IGNORE_MEDIA_PATH_MARKERS: tuple[str, ...] = (
     "/images/",
     "/fonts/",

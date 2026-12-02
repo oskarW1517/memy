@@ -1,10 +1,3 @@
-"""OCR engines: EasyOCR primary, Tesseract fallback (PRD Component D).
-
-Engines are imported lazily so that importing this module never loads
-torch/opencv. ``run_ocr_on_image`` walks the engine chain and returns the
-first successful result.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -14,31 +7,24 @@ from typing import Sequence
 
 logger = logging.getLogger(__name__)
 
-
 class OcrError(RuntimeError):
-    """Raised when OCR cannot produce a result for an image."""
-
+    pass
 
 @dataclass(frozen=True)
 class OcrEngineResult:
-    """Normalized output of one OCR engine run."""
 
     text: str
     confidence: float | None
     engine: str
 
-
 class BaseOcrEngine:
-    """Interface implemented by every OCR backend."""
 
     name: str = "base"
 
     def read_image(self, image_path: Path) -> OcrEngineResult:
         raise NotImplementedError
 
-
 class EasyOcrEngine(BaseOcrEngine):
-    """EasyOCR (primary). Reader is created once per process."""
 
     name = "easyocr"
 
@@ -49,7 +35,7 @@ class EasyOcrEngine(BaseOcrEngine):
 
     def _get_reader(self):
         if self._reader is None:
-            import easyocr  # heavy (torch); imported on first use only
+            import easyocr
 
             self._reader = easyocr.Reader(self._lang_list, gpu=self._gpu)
         return self._reader
@@ -58,7 +44,7 @@ class EasyOcrEngine(BaseOcrEngine):
         try:
             reader = self._get_reader()
             raw = reader.readtext(str(image_path))
-        except Exception as exc:  # model download / decode failures
+        except Exception as exc:
             raise OcrError(f"easyocr failed on {image_path.name}: {exc}") from exc
 
         texts: list[str] = []
@@ -78,9 +64,7 @@ class EasyOcrEngine(BaseOcrEngine):
         confidence = round(sum(confidences) / len(confidences), 4) if confidences else None
         return OcrEngineResult(text=text, confidence=confidence, engine=self.name)
 
-
 class TesseractOcrEngine(BaseOcrEngine):
-    """Tesseract via pytesseract (fallback)."""
 
     name = "tesseract"
 
@@ -99,7 +83,7 @@ class TesseractOcrEngine(BaseOcrEngine):
                 data = pytesseract.image_to_data(
                     img, lang=self._lang, output_type=pytesseract.Output.DICT
                 )
-        except Exception as exc:  # missing tesseract binary / decode failures
+        except Exception as exc:
             raise OcrError(f"tesseract failed on {image_path.name}: {exc}") from exc
 
         words: list[str] = []
@@ -120,38 +104,29 @@ class TesseractOcrEngine(BaseOcrEngine):
         confidence = round(sum(confidences) / len(confidences), 4) if confidences else None
         return OcrEngineResult(text=text, confidence=confidence, engine=self.name)
 
-
 def create_default_engines() -> list[BaseOcrEngine]:
-    """Default engine chain: EasyOCR primary, Tesseract fallback."""
     return [EasyOcrEngine(), TesseractOcrEngine()]
 
-
 def available_engines() -> list[str]:
-    """Names of engines whose Python packages are importable.
-
-    Note: tesseract also needs the system binary; this only checks imports.
-    """
     names: list[str] = []
     try:
-        import easyocr  # noqa: F401
+        import easyocr
 
         names.append("easyocr")
     except ImportError:
         pass
     try:
-        import pytesseract  # noqa: F401
+        import pytesseract
 
         names.append("tesseract")
     except ImportError:
         pass
     return names
 
-
 def run_ocr_on_image(
     image_path: Path,
     engines: Sequence[BaseOcrEngine] | None = None,
 ) -> OcrEngineResult:
-    """Run the first engine that succeeds; raise ``OcrError`` if all fail."""
     if not image_path.is_file():
         raise OcrError(f"image not found: {image_path}")
 
@@ -162,6 +137,6 @@ def run_ocr_on_image(
             return engine.read_image(image_path)
         except OcrError as exc:
             errors.append(f"{engine.name}: {exc}")
-        except Exception as exc:  # defensive: one bad engine must not kill the run
+        except Exception as exc:
             errors.append(f"{engine.name}: {exc!r}")
     raise OcrError("all OCR engines failed — " + "; ".join(errors))

@@ -1,20 +1,11 @@
-"""
-Meme Engine entry point.
-
-See PRD-meme-engine.md §7 Build Plan.
-"""
-
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
 
-
 def project_root() -> Path:
-    """Return the repository root (directory containing this file)."""
     return Path(__file__).resolve().parent
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -189,7 +180,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     return parser
 
-
 def cmd_status() -> int:
     root = project_root()
     print(f"Project root: {root}")
@@ -254,25 +244,22 @@ def cmd_status() -> int:
     print(f"Collections: {collections}")
     return 0
 
-
 def cmd_dashboard(port: int) -> int:
-    """Run the read-only Flask dashboard (Block 9)."""
     from dashboard.app import create_app
 
     app = create_app()
     url = f"http://127.0.0.1:{port}"
     print(f"Meme Engine dashboard (read-only): {url}")
     print("Local-first, loopback only. Press Ctrl+C to stop.")
-    # debug=False: this is a data viewer, not an app under development.
     app.run(host="127.0.0.1", port=port, debug=False)
     return 0
-
 
 def cmd_scrape_ninegag(
     persona: str | None,
     mode: str | None,
     limit: int | None,
     feed_mode: str | None,
+    interactive: bool = True,
 ) -> int:
     from modules.browser_manager.session_mode import BrowserSessionMode
     from modules.scraper.context import ScrapeContext, ScraperPurpose
@@ -296,6 +283,7 @@ def cmd_scrape_ninegag(
         persona_id=persona_id,
         mode=session_mode,
         purpose=ScraperPurpose.SCRAPE,
+        interactive=interactive,
     )
     target = replace(
         target,
@@ -315,12 +303,12 @@ def cmd_scrape_ninegag(
     )
     return 0 if result.failed == 0 else 2
 
-
 def cmd_scrape_jebzdzidy(
     persona: str | None,
     mode: str | None,
     limit: int | None,
     feed_mode: str | None,
+    interactive: bool = True,
 ) -> int:
     from dataclasses import replace
 
@@ -344,6 +332,7 @@ def cmd_scrape_jebzdzidy(
         persona_id=persona_id,
         mode=session_mode,
         purpose=ScraperPurpose.SCRAPE,
+        interactive=interactive,
     )
     target = replace(
         target,
@@ -362,7 +351,6 @@ def cmd_scrape_jebzdzidy(
         f"gated={result.skipped_gated} failed={result.failed}"
     )
     return 0 if result.failed == 0 else 2
-
 
 def cmd_sanitize(platform: str | None) -> int:
     from modules.database.connection import Database
@@ -418,15 +406,12 @@ def cmd_sanitize(platform: str | None) -> int:
     finally:
         db.close()
 
-
 def _ensure_utf8_console() -> None:
-    """Windows consoles default to cp1250/cp1252; EasyOCR progress bars use █."""
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError):  # not a TextIOWrapper / detached
+        except (AttributeError, ValueError):
             pass
-
 
 def cmd_ocr(platform: str | None = None) -> int:
     from modules.database.connection import Database
@@ -496,7 +481,6 @@ def cmd_ocr(platform: str | None = None) -> int:
     finally:
         db.close()
 
-
 def cmd_embed(platform: str | None = None) -> int:
     from pathlib import Path
 
@@ -554,7 +538,7 @@ def cmd_embed(platform: str | None = None) -> int:
                     break
                 processed += 1
                 print(f"embedded: {last_embedded.get('id', '?')}")
-            except Exception as exc:  # noqa: BLE001 — worker boundary
+            except Exception as exc:
                 row = db.connection.execute(
                     """
                     SELECT task_id, meme_id, retry_count, max_attempts
@@ -580,13 +564,7 @@ def cmd_embed(platform: str | None = None) -> int:
     finally:
         db.close()
 
-
 def cmd_pipeline(platform: str | None = None) -> int:
-    """Chain sanitize -> ocr -> embed -> dedupe (everything after scraping).
-
-    Each stage runs even if an earlier one failed, so items left over from
-    previous runs still make progress. Returns 0 only when every stage is ok.
-    """
     stages = (
         ("sanitize", cmd_sanitize),
         ("ocr", cmd_ocr),
@@ -605,9 +583,7 @@ def cmd_pipeline(platform: str | None = None) -> int:
         print(f"  {name}: {mark}")
     return 1 if failed else 0
 
-
 def cmd_rank(platform: str | None = None) -> int:
-    """Score memes and print the top upload candidates (Block 10)."""
     from modules.database.connection import Database
     from modules.ranking.config import load_ranking_config
     from modules.ranking.selector import select_upload_candidates
@@ -633,7 +609,6 @@ def cmd_rank(platform: str | None = None) -> int:
     finally:
         db.close()
 
-
 def cmd_dedupe(platform: str | None = None) -> int:
     from modules.database.connection import Database
     from modules.database.embedding_repository import EmbeddingRepository
@@ -656,7 +631,6 @@ def cmd_dedupe(platform: str | None = None) -> int:
     finally:
         db.close()
     return 0
-
 
 def cmd_review(platform: str | None = None) -> int:
     from modules.database.collection_repository import CollectionRepository
@@ -687,19 +661,16 @@ def cmd_review(platform: str | None = None) -> int:
         db.close()
     return 0
 
-
 def _shorten(text: str | None, limit: int = 60) -> str:
     text = (text or "").replace("\n", " ").strip()
     if len(text) <= limit:
         return f'"{text}"'
     return f'"{text[:limit]}…"'
 
-
 def _parse_browser_mode(raw: str):
     from modules.browser_manager.session_mode import BrowserSessionMode
 
     return BrowserSessionMode(raw)
-
 
 def cmd_browser_check_lock(persona_id: str, mode: str) -> int:
     from modules.browser_manager.profile_lock import format_lock_report, scan_profile_locks
@@ -711,7 +682,6 @@ def cmd_browser_check_lock(persona_id: str, mode: str) -> int:
         return 0
     print(format_lock_report(report))
     return 1
-
 
 def cmd_browser_paths(persona_id: str, mode: str) -> int:
     from modules.browser_manager.persona import chrome_user_data_dir
@@ -727,7 +697,6 @@ def cmd_browser_paths(persona_id: str, mode: str) -> int:
         print(f"{session_mode.value}: {path}")
     return 0
 
-
 def cmd_browser_login(persona_id: str, mode: str, url: str | None) -> int:
     from modules.browser_manager.login_session import run_login_session
 
@@ -735,7 +704,6 @@ def cmd_browser_login(persona_id: str, mode: str, url: str | None) -> int:
     start_url = url or "https://9gag.com/login"
     ok = run_login_session(persona_id, session_mode, start_url)
     return 0 if ok else 1
-
 
 def cmd_db_init() -> int:
     from modules.database.connection import Database
@@ -747,7 +715,6 @@ def cmd_db_init() -> int:
         print(f"Extension version: {db.vector_extension.version}")
     db.close()
     return 0
-
 
 def cmd_db_status() -> int:
     from modules.database.config import load_database_config
@@ -780,7 +747,6 @@ def cmd_db_status() -> int:
     print(f"Pending embedding tasks: {pending['c'] if pending else 0}")
     db.close()
     return 0
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
@@ -846,7 +812,6 @@ def main(argv: list[str] | None = None) -> int:
 
     parser.error(f"Unknown command: {args.command}")
     return 1
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,7 +1,3 @@
-"""
-Vector storage and native similarity search (sqlite-vec / sqlite-vss).
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -12,27 +8,19 @@ from modules.database.pipeline import PipelineStage
 from modules.database.meme_repository import MemeRepository
 from modules.database.vector_extension import VectorBackendKind, VectorExtensionInfo
 
-
 def _serialize_embedding(
     embedding: Sequence[float], backend: VectorBackendKind
 ) -> bytes:
     if backend == VectorBackendKind.SQLITE_VEC:
-        from sqlite_vec import serialize_float32  # type: ignore[import-untyped]
+        from sqlite_vec import serialize_float32
 
         return serialize_float32(list(embedding))
 
-    # sqlite-vss commonly accepts float32 blobs via struct pack
     import struct
 
     return struct.pack(f"{len(embedding)}f", *embedding)
 
-
 class EmbeddingRepository:
-    """
-    Store/query CLIP vectors in ``meme_vectors`` virtual table.
-
-    Intended to be called from a **background worker**, not inline during scrape.
-    """
 
     def __init__(
         self,
@@ -45,7 +33,6 @@ class EmbeddingRepository:
 
     def upsert_embedding(self, meme_id: str, embedding: Sequence[float]) -> None:
         blob = _serialize_embedding(embedding, self._extension.kind)
-        # vec0/vss0 virtual tables do not support UPSERT — replace by delete+insert.
         self._conn.execute("DELETE FROM meme_vectors WHERE meme_id = ?", (meme_id,))
         self._conn.execute(
             "INSERT INTO meme_vectors(meme_id, embedding) VALUES (?, ?)",
@@ -56,7 +43,6 @@ class EmbeddingRepository:
         self._memes.set_pipeline_stage(meme_id, PipelineStage.EMBEDDING_READY)
 
     def get_embedding(self, meme_id: str) -> list[float] | None:
-        """Read a stored vector back as floats (duplicate scans)."""
         row = self._conn.execute(
             "SELECT embedding FROM meme_vectors WHERE meme_id = ?", (meme_id,)
         ).fetchone()
@@ -92,7 +78,7 @@ class EmbeddingRepository:
         limit: int,
         exclude_meme_id: str | None,
     ) -> list[SimilarMeme]:
-        from sqlite_vec import serialize_float32  # type: ignore[import-untyped]
+        from sqlite_vec import serialize_float32
 
         query_blob = serialize_float32(list(query_embedding))
         sql = """

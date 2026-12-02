@@ -1,7 +1,3 @@
-"""
-CRUD for ``memes`` and ``meme_pipeline_state``.
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -10,10 +6,8 @@ from datetime import datetime, timezone
 from modules.database.models import MemeRecord, PipelineState
 from modules.database.pipeline import PipelineStage
 
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
 
 class MemeRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:
@@ -96,7 +90,6 @@ class MemeRepository:
         *,
         retryable: bool = True,
     ) -> None:
-        """Record a failed pipeline step without advancing stage."""
         now = _utc_now()
         self._conn.execute(
             """
@@ -161,7 +154,6 @@ class MemeRepository:
         detected_language: str | None,
         ocr_confidence: float | None,
     ) -> None:
-        """Persist OCR output (Block 6)."""
         self._conn.execute(
             """
             UPDATE memes
@@ -172,21 +164,18 @@ class MemeRepository:
         )
 
     def set_duplicate_status(self, meme_id: str, status: str) -> None:
-        """Set duplicate classification (Block 7)."""
         self._conn.execute(
             "UPDATE memes SET duplicate_status = ? WHERE meme_id = ?",
             (status, meme_id),
         )
 
     def set_nsfw_flag(self, meme_id: str, flag: bool | None) -> None:
-        """Set the NSFW classification flag (PRD goal: classify NSFW content)."""
         self._conn.execute(
             "UPDATE memes SET nsfw_flag = ? WHERE meme_id = ?",
             (None if flag is None else (1 if flag else 0), meme_id),
         )
 
     def set_collection_id(self, meme_id: str, collection_id: str) -> None:
-        """Assign a meme to a collection (Block 8 human review)."""
         self._conn.execute(
             "UPDATE memes SET collection_id = ? WHERE meme_id = ?",
             (collection_id, meme_id),

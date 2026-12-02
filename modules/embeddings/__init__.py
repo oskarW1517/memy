@@ -1,5 +1,3 @@
-"""Image embedding for the Meme Engine (Block 7)."""
-
 from modules.embeddings.clip import (
     CLIP_MODEL_NAME,
     EMBEDDING_DIMENSIONS,

@@ -1,9 +1,3 @@
-"""Diagnose 9gag media quality: image sizes + URLs present in feed snapshots.
-
-Usage: python stage-notes/_diag_9gag_media.py
-Read-only; safe to run any time.
-"""
-
 from __future__ import annotations
 
 import gzip
@@ -14,7 +8,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-
 def main() -> int:
     from PIL import Image
 
@@ -22,7 +15,7 @@ def main() -> int:
     for p in sorted((ROOT / "data/media/images/9gag").glob("*")):
         try:
             size = Image.open(p).size
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             size = f"unreadable ({exc})"
         print(f"{p.name}: {p.stat().st_size} bytes, {size}")
 
@@ -38,7 +31,6 @@ def main() -> int:
         for u in urls:
             print("   ", u)
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

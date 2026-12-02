@@ -1,7 +1,3 @@
-"""
-Selenium browser session lifecycle (context manager).
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -15,16 +11,7 @@ from modules.browser_manager.session_mode import BrowserSessionMode
 if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
 
-
 class BrowserSession:
-    """
-    Owns one WebDriver instance tied to a persona + browsing mode.
-
-    Usage::
-
-        with BrowserSession(persona_id, BrowserSessionMode.AUTHENTICATED) as driver:
-            driver.get("https://example.com")
-    """
 
     def __init__(
         self,

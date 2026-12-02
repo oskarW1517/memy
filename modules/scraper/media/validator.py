@@ -1,12 +1,7 @@
-"""
-Media response validation — magic bytes, MIME, size, HTML rejection.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Magic-byte signatures (first bytes).
 _SIGNATURES: list[tuple[str, bytes]] = [
     ("image/jpeg", b"\xff\xd8\xff"),
     ("image/png", b"\x89PNG\r\n\x1a\n"),
@@ -18,13 +13,11 @@ _SIGNATURES: list[tuple[str, bytes]] = [
 _WEBP_RIFF = b"RIFF"
 _HTML_MARKERS = (b"<!DOCTYPE", b"<!doctype", b"<html", b"<HTML")
 
-
 @dataclass(frozen=True)
 class MediaValidationResult:
     ok: bool
     detected_mime: str | None
     reason: str | None = None
-
 
 def detect_mime_from_magic(header: bytes) -> str | None:
     if header.startswith(_WEBP_RIFF) and len(header) >= 12 and header[8:12] == b"WEBP":
@@ -36,13 +29,11 @@ def detect_mime_from_magic(header: bytes) -> str | None:
             return mime
     return None
 
-
 def looks_like_html(header: bytes, declared_mime: str | None) -> bool:
     if declared_mime and "html" in declared_mime.lower():
         return True
     stripped = header.lstrip()
     return any(stripped.startswith(marker) for marker in _HTML_MARKERS)
-
 
 def validate_content_type(declared: str | None) -> bool:
     if not declared:
@@ -51,7 +42,6 @@ def validate_content_type(declared: str | None) -> bool:
     if lowered in ("text/html", "application/xhtml+xml", "text/plain"):
         return False
     return lowered.startswith("image/") or lowered.startswith("video/")
-
 
 def validate_media_chunk(
     header: bytes,
@@ -95,7 +85,6 @@ def validate_media_chunk(
         if declared_base != detected_base and not (
             declared_base.startswith("image/") and detected_base.startswith("image/")
         ):
-            # Allow image/jpeg vs image/jpg style looseness
             if not (
                 declared_base in ("image/jpg", "image/jpeg")
                 and detected_base == "image/jpeg"
@@ -110,7 +99,6 @@ def validate_media_chunk(
                 )
 
     return MediaValidationResult(ok=True, detected_mime=detected)
-
 
 def extension_for_mime(mime: str) -> str:
     mapping = {

@@ -1,12 +1,3 @@
-"""CLIP image embedding (Block 7, PRD Component E).
-
-Vectors are unit-normalized 512-d floats stored in the ``meme_vectors``
-vec0 table via :class:`modules.database.embedding_repository.EmbeddingRepository`.
-
-Heavy dependencies (torch / sentence-transformers) are imported lazily so
-that importing this module stays cheap for tests and CLI help.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -16,14 +7,11 @@ EMBEDDING_DIMENSIONS = 512
 
 _IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"})
 
-
 class EmbeddingError(RuntimeError):
-    """Raised when an image (or video frame) cannot be embedded."""
-
+    pass
 
 def _first_frame_as_pil(video_path: Path):
-    """Extract the first frame of a video as a PIL RGB image (OpenCV)."""
-    import cv2  # opencv-python (requirements.txt)
+    import cv2
 
     capture = cv2.VideoCapture(str(video_path))
     try:
@@ -38,16 +26,10 @@ def _first_frame_as_pil(video_path: Path):
     import numpy as np
     from PIL import Image
 
-    rgb = np.ascontiguousarray(frame[:, :, ::-1])  # BGR -> RGB
+    rgb = np.ascontiguousarray(frame[:, :, ::-1])
     return Image.fromarray(rgb)
 
-
 class ClipImageEmbedder:
-    """Lazy CLIP image encoder.
-
-    The model is downloaded on first use (``~/.cache/huggingface``) and kept
-    in memory for the process lifetime.
-    """
 
     def __init__(self, model_name: str = CLIP_MODEL_NAME) -> None:
         self._model_name = model_name
@@ -55,7 +37,7 @@ class ClipImageEmbedder:
 
     def _load_model(self):
         if self._model is None:
-            from sentence_transformers import (  # lazy — pulls in torch
+            from sentence_transformers import (
                 SentenceTransformer,
             )
 
@@ -63,11 +45,6 @@ class ClipImageEmbedder:
         return self._model
 
     def embed_image(self, image_path: Path | str) -> list[float]:
-        """Embed one image (or a video's first frame) into a unit vector.
-
-        File existence is validated *before* the model loads so that missing
-        media fails fast without a multi-hundred-MB model in memory.
-        """
         path = Path(image_path)
         if not path.is_file():
             raise EmbeddingError(f"media file not found: {path}")

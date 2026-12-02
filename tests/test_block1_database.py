@@ -1,5 +1,3 @@
-"""Block 1 — SQLite + sqlite-vec hybrid database tests."""
-
 from __future__ import annotations
 
 import tempfile
@@ -16,11 +14,8 @@ from modules.database.meme_repository import MemeRepository
 from modules.database.pipeline import PipelineStage
 from modules.database.vector_extension import VectorBackendKind
 
-
 def _fake_clip_vector(seed: float, dimensions: int = 512) -> list[float]:
-    """Deterministic pseudo-vector for tests (not real CLIP)."""
     return [((seed + i * 0.001) % 1.0) for i in range(dimensions)]
-
 
 class Block1DatabaseTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -96,7 +91,6 @@ class Block1DatabaseTests(unittest.TestCase):
         hits = vectors.search_similar(vec_a, limit=1, exclude_meme_id=None)
         self.assertGreaterEqual(len(hits), 1)
         self.assertEqual(hits[0].meme_id, "vec-a")
-
 
 if __name__ == "__main__":
     unittest.main()

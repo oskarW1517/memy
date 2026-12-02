@@ -1,7 +1,3 @@
-"""
-9gag scraper orchestrator — thin wiring; logic lives in submodules.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -27,7 +23,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-
 @dataclass
 class NineGagScrapeResult:
     collected: int
@@ -35,9 +30,7 @@ class NineGagScrapeResult:
     failed: int
     post_ids: list[str]
 
-
 class NineGagScraper(BasePlatformScraper):
-    """V1: top/trending feed only with explicit limits."""
 
     platform = "9gag"
 
@@ -70,7 +63,7 @@ class NineGagScraper(BasePlatformScraper):
             feed_url = feed_url_for_mode(target.mode)
 
             with self.with_browser(context) as driver:
-                self._open_feed(driver, feed_url)
+                self._open_feed(driver, feed_url, interactive=context.interactive)
 
                 iterator = feed.NineGagFeedIterator(
                     driver,
@@ -101,14 +94,20 @@ class NineGagScraper(BasePlatformScraper):
             if own_db:
                 db.close()
 
-    def _open_feed(self, driver: WebDriver, feed_url: str) -> None:
+    def _open_feed(self, driver: WebDriver, feed_url: str, *, interactive: bool = True) -> None:
         logger.info("Opening 9gag feed: %s", feed_url)
         driver.get(feed_url)
         consent = ensure_consent_clear(
             driver, default_consent_handler(), interactive=True
         )
         if consent.outcome is ConsentOutcome.REQUIRES_HUMAN:
-            if not prompt_human_resume(consent.message or "Consent overlay requires manual dismissal."):
+            message = consent.message or "Consent overlay requires manual dismissal."
+            if not interactive:
+                logger.warning(
+                    "Consent (%s) requires human; continuing without pause.",
+                    consent.provider.value,
+                )
+            elif not prompt_human_resume(message):
                 raise RuntimeError(
                     f"Scrape aborted: consent ({consent.provider.value}) requires human and operator chose abort."
                 )

@@ -1,9 +1,3 @@
-"""One-off DOM diagnostic for 9gag trending feed (authenticated persona-1).
-
-Run: venv\\Scripts\\python.exe stage-notes\\diag_9gag_dom.py
-Prints selector counts + samples so we can fix modules/scraper/ninegag/selectors.py.
-"""
-
 import sys
 import time
 from collections import Counter
@@ -12,11 +6,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from selenium.webdriver.common.by import By  # noqa: E402
+from selenium.webdriver.common.by import By
 
-from modules.browser_manager.chrome_driver import create_chrome_driver  # noqa: E402
-from modules.browser_manager.session_mode import BrowserSessionMode  # noqa: E402
-
+from modules.browser_manager.chrome_driver import create_chrome_driver
+from modules.browser_manager.session_mode import BrowserSessionMode
 
 def main() -> int:
     driver = create_chrome_driver("persona-1", BrowserSessionMode.AUTHENTICATED)
@@ -39,7 +32,7 @@ def main() -> int:
         for css in probes:
             try:
                 n = len(driver.find_elements(By.CSS_SELECTOR, css))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 n = f"ERR {exc}"
             print(f"COUNT {css}: {n}", flush=True)
 
@@ -63,7 +56,6 @@ def main() -> int:
     finally:
         driver.quit()
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

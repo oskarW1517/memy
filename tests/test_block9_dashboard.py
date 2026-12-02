@@ -1,10 +1,3 @@
-"""Block 9 — Flask dashboard tests (no browser/model).
-
-The dashboard is read-only, so these tests seed a real temp sqlite-vec DB the
-same way ``launcher.py db init`` would, point ``MEME_ENGINE_DB_PATH`` at it, and
-exercise both the data-access layer and the Flask test client.
-"""
-
 from __future__ import annotations
 
 import os
@@ -19,15 +12,12 @@ from modules.database.meme_repository import MemeRepository
 from modules.database.models import MemeRecord
 from modules.database.pipeline import PipelineStage
 
-
 class _DashboardDbTestCase(unittest.TestCase):
-    """Temp DB fixture; dashboard.data is steered to it via the env var."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
         self.db_path = root / "test_block9.db"
-        # Remember + override so load_database_config() resolves the temp path.
         self._prev_env = {
             k: os.environ.get(k)
             for k in ("MEME_ENGINE_DB_PATH", "MEME_ENGINE_VECTOR_BACKEND")
@@ -47,7 +37,6 @@ class _DashboardDbTestCase(unittest.TestCase):
         self._tmp.cleanup()
 
     def _open_db(self) -> Database:
-        """Create the schema (idempotent) and cache the handle."""
         if self._db is None:
             self._db = Database()
         return self._db
@@ -65,7 +54,6 @@ class _DashboardDbTestCase(unittest.TestCase):
         duplicate_status: str = "unique",
         with_image: bool = True,
     ) -> Path | None:
-        """Insert a meme + pipeline state; return the image path if created."""
         db = self._open_db()
         repo = MemeRepository(db.connection)
         media_path: Path | None = None
@@ -92,12 +80,10 @@ class _DashboardDbTestCase(unittest.TestCase):
         db.connection.commit()
         return media_path
 
-
 class DataLayerTests(_DashboardDbTestCase):
     def test_overview_not_initialized(self) -> None:
         import dashboard.data as data
 
-        # No Database() opened yet -> the file does not exist.
         self.assertFalse(self.db_path.is_file())
         overview = data.get_overview()
         self.assertEqual(overview, {"initialized": False})
@@ -120,7 +106,6 @@ class DataLayerTests(_DashboardDbTestCase):
         self.assertTrue(overview["initialized"])
         self.assertEqual(overview["total_memes"], 3)
         stages = dict(overview["stages"])
-        # m-1 + m-3 default to embedding_ready; m-2 is scraped.
         self.assertEqual(stages.get("embedding_ready"), 2)
         self.assertEqual(stages.get("scraped"), 1)
         dupes = dict(overview["duplicate_status"])
@@ -140,7 +125,6 @@ class DataLayerTests(_DashboardDbTestCase):
         memes = data.list_memes(limit=10)
         self.assertEqual([m["meme_id"] for m in memes], ["m-new", "m-old"])
         row = memes[0]
-        # Spot-check the columns the template renders.
         for field in (
             "source_platform",
             "detected_language",
@@ -173,7 +157,6 @@ class DataLayerTests(_DashboardDbTestCase):
         meme = data.get_meme("m-img")
         assert meme is not None
         candidates = data.media_candidates(meme)
-        # Sanitized first, then raw (same file here), no empties.
         self.assertEqual(candidates[0], str(path))
         self.assertTrue(all(isinstance(c, str) and c for c in candidates))
 
@@ -185,9 +168,7 @@ class DataLayerTests(_DashboardDbTestCase):
         assert meme is not None
         self.assertEqual(data.media_candidates(meme), [])
 
-
 class FlaskAppTests(_DashboardDbTestCase):
-    """Drive the real app through Flask's test client."""
 
     def _client(self):
         from dashboard.app import create_app
@@ -202,10 +183,8 @@ class FlaskAppTests(_DashboardDbTestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn("Meme Engine", html)
-        # Both seeded memes and their platforms are displayed.
         self.assertIn("m-1", html)
         self.assertIn("jebzdzidy", html)
-        # Duplicate breakdown pill is present.
         self.assertIn("variant", html)
 
     def test_index_shows_setup_hint_when_not_initialized(self) -> None:
@@ -222,7 +201,6 @@ class FlaskAppTests(_DashboardDbTestCase):
         resp = self._client().get("/media/m-img")
         self.assertEqual(resp.status_code, 200)
         self.assertIn("image/png", resp.headers.get("Content-Type", ""))
-        # Bytes round-trip to the file on disk.
         self.assertEqual(resp.data, path.read_bytes())
 
     def test_media_unknown_id_404(self) -> None:
@@ -235,8 +213,46 @@ class FlaskAppTests(_DashboardDbTestCase):
         resp = self._client().get("/media/m-noimg")
         self.assertEqual(resp.status_code, 404)
 
+    def test_delete_meme_removes_state_and_vector(self) -> None:
+        from modules.database.embedding_repository import EmbeddingRepository
+
+        self._add_meme("m-del")
+        db = self._open_db()
+        repo = EmbeddingRepository(db.connection, db.vector_extension)
+        repo.upsert_embedding("m-del", [0.1] * 512)
+        db.connection.commit()
+
+        hits = repo.search_similar([0.1] * 512, limit=5)
+        self.assertEqual([h.meme_id for h in hits], ["m-del"])
+
+        resp = self._client().delete("/api/memes/m-del")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json(), {"deleted": "m-del"})
+
+        self.assertEqual(
+            db.connection.execute(
+                "SELECT COUNT(*) FROM memes WHERE meme_id = 'm-del'"
+            ).fetchone()[0],
+            0,
+        )
+        self.assertEqual(
+            db.connection.execute(
+                "SELECT COUNT(*) FROM meme_pipeline_state WHERE meme_id = 'm-del'"
+            ).fetchone()[0],
+            0,
+        )
+        self.assertEqual(
+            db.connection.execute(
+                "SELECT COUNT(*) FROM meme_vectors WHERE meme_id = 'm-del'"
+            ).fetchone()[0],
+            0,
+        )
+        self.assertEqual(repo.search_similar([0.1] * 512, limit=5), [])
+
+    def test_delete_unknown_meme_404(self) -> None:
+        self._open_db()
+        resp = self._client().delete("/api/memes/does-not-exist")
+        self.assertEqual(resp.status_code, 404)
 
 if __name__ == "__main__":
     unittest.main()
-
-

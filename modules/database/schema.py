@@ -1,7 +1,3 @@
-"""
-SQL schema and migrations for Meme Engine.
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -9,7 +5,7 @@ import sqlite3
 from modules.database.config import DatabaseConfig
 from modules.database.vector_extension import VectorBackendKind, VectorExtensionInfo
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 DUPLICATE_STATUSES = (
     "unique",
@@ -26,16 +22,13 @@ EMBEDDING_TASK_STATUSES = (
     "cancelled",
 )
 
-
 def _exec_many(connection: sqlite3.Connection, statements: list[str]) -> None:
     for sql in statements:
         connection.execute(sql)
 
-
 def _table_has_column(connection: sqlite3.Connection, table: str, column: str) -> bool:
     rows = connection.execute(f"PRAGMA table_info({table})").fetchall()
     return any(str(row[1]) == column for row in rows)
-
 
 def _core_tables() -> list[str]:
     return [
@@ -81,6 +74,8 @@ def _core_tables() -> list[str]:
             author_username        TEXT,
             likes_count            INTEGER,
             comments_count         INTEGER,
+            tags                   TEXT,
+            categories             TEXT,
             nsfw_flag              INTEGER,
             duplicate_status       TEXT NOT NULL DEFAULT 'unique'
                 CHECK (duplicate_status IN (
@@ -147,9 +142,7 @@ def _core_tables() -> list[str]:
         """,
     ]
 
-
 def _migrate_to_v2(connection: sqlite3.Connection) -> None:
-    """Upgrade Block 1 schema with worker/pipeline robustness columns."""
     if not _table_has_column(connection, "meme_pipeline_state", "stage_updated_at"):
         connection.execute(
             "ALTER TABLE meme_pipeline_state ADD COLUMN stage_updated_at TEXT"
@@ -205,9 +198,7 @@ def _migrate_to_v2(connection: sqlite3.Connection) -> None:
         """
     )
 
-
 def _migrate_to_v3(connection: sqlite3.Connection) -> None:
-    """Add OCR confidence column (Block 6)."""
     if not _table_has_column(connection, "memes", "ocr_confidence"):
         connection.execute("ALTER TABLE memes ADD COLUMN ocr_confidence REAL")
 
@@ -224,6 +215,24 @@ def _migrate_to_v3(connection: sqlite3.Connection) -> None:
         """
     )
 
+def _migrate_to_v4(connection: sqlite3.Connection) -> None:
+    if not _table_has_column(connection, "memes", "tags"):
+        connection.execute("ALTER TABLE memes ADD COLUMN tags TEXT")
+    if not _table_has_column(connection, "memes", "categories"):
+        connection.execute("ALTER TABLE memes ADD COLUMN categories TEXT")
+
+    connection.execute(
+        """
+        INSERT INTO schema_migrations(version, applied_at)
+        VALUES (4, datetime('now'))
+        """
+    )
+    connection.execute(
+        """
+        INSERT INTO database_meta(key, value) VALUES ('schema_version', '4')
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """
+    )
 
 def _create_vec_table(
     connection: sqlite3.Connection,
@@ -257,20 +266,17 @@ def _create_vec_table(
         f"Cannot create vector table: {extension.error or 'vector extension unavailable'}"
     )
 
-
 def _current_schema_version(connection: sqlite3.Connection) -> int:
     row = connection.execute(
         "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
     ).fetchone()
     return int(row[0]) if row else 0
 
-
 def apply_migrations(
     connection: sqlite3.Connection,
     config: DatabaseConfig,
     extension: VectorExtensionInfo,
 ) -> None:
-    """Apply schema up to ``SCHEMA_VERSION``."""
     _exec_many(connection, _core_tables())
     current = _current_schema_version(connection)
 
@@ -307,6 +313,9 @@ def apply_migrations(
 
     if current < 3:
         _migrate_to_v3(connection)
+
+    if current < 4:
+        _migrate_to_v4(connection)
 
     cursor = connection.execute(
         """

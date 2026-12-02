@@ -1,5 +1,3 @@
-"""Consent / CMP handling for scrapers."""
-
 from modules.scraper.consent.handler import (
     CompositeConsentHandler,
     ConsentHandler,

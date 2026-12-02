@@ -1,5 +1,3 @@
-"""Block 10 — ranking engine tests (no browser/model needed)."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -32,13 +30,11 @@ CREATE TABLE memes (
 )
 """
 
-
 def _connection() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute(MEMES_TABLE)
     return conn
-
 
 def _seed(conn: sqlite3.Connection, meme_id: str, **overrides) -> None:
     row = {
@@ -63,17 +59,14 @@ def _seed(conn: sqlite3.Connection, meme_id: str, **overrides) -> None:
         row,
     )
 
-
 class ConfigTests(unittest.TestCase):
     def test_load_from_real_input_files(self) -> None:
         config = load_ranking_config()
-        # inputs/ranking_rules.json nests rules under "upload_selection".
         self.assertEqual(config.rules.max_candidates, 3)
         self.assertEqual(config.rules.min_quality_score, 0.0)
         self.assertEqual(
             config.rules.exclude_duplicate_status, ["exact_duplicate", "variant"]
         )
-        # inputs/language_preferences.json defines persona-1 with pl+en.
         profile = config.preferred_language_profile()
         assert profile is not None
         self.assertEqual(profile.account_id, "persona-1")
@@ -81,7 +74,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_weights_sum_to_one(self) -> None:
         weights = RankingWeights()
-        weights.validate()  # must not raise
+        weights.validate()
         total = (
             weights.engagement
             + weights.freshness
@@ -96,13 +89,10 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             RankingWeights(engagement=0.9).validate()
 
-
 class ScorerTests(unittest.TestCase):
     def test_engagement_log_scale_and_cap(self) -> None:
         self.assertEqual(score_engagement(0, 0), 0.0)
-        # log1p(100) + log1p(10) ≈ 4.615+2.398 = 7.01 → /10
         self.assertAlmostEqual(score_engagement(100, 10), 0.7013, places=3)
-        # Huge counts saturate at 1.0.
         self.assertEqual(score_engagement(10_000, 10_000), 1.0)
 
     def test_freshness_decays_over_30_days(self) -> None:
@@ -137,7 +127,6 @@ class ScorerTests(unittest.TestCase):
         self.assertEqual(score_platform_diversity("9gag", "jebzdzidy"), 1.0)
         self.assertEqual(score_platform_diversity("jebzdzidy", "jebzdzidy"), 0.0)
 
-
 class QualityScoreTests(unittest.TestCase):
     def test_all_components_full_marks_gives_one(self) -> None:
         weights = RankingWeights()
@@ -146,13 +135,10 @@ class QualityScoreTests(unittest.TestCase):
 
     def test_weighted_sum(self) -> None:
         weights = RankingWeights()
-        # Only engagement contributes → exactly its weight.
         score = compute_quality_score(weights, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         self.assertEqual(score, 0.25)
-        # Half freshness + half uniqueness.
         score = compute_quality_score(weights, 0.0, 0.5, 0.0, 0.5, 0.0, 0.0)
         self.assertAlmostEqual(score, 0.15 * 0.5 + 0.20 * 0.5)
-
 
 class SelectorTests(unittest.TestCase):
     def _config(self, **rule_overrides) -> RankingConfig:
@@ -187,7 +173,6 @@ class SelectorTests(unittest.TestCase):
 
     def test_min_quality_score_threshold(self) -> None:
         conn = _connection()
-        # No OCR text, plain 'en' language, fresh, unique → decent but < 0.99.
         _seed(conn, "plain", likes_count=2, comments_count=0)
 
         strict = self._config(min_quality_score=0.99)
@@ -205,7 +190,6 @@ class SelectorTests(unittest.TestCase):
 
         candidates = select_upload_candidates(conn, self._config())
         self.assertEqual([c.meme_id for c in candidates], ["en-meme"])
-
 
 if __name__ == "__main__":
     unittest.main()

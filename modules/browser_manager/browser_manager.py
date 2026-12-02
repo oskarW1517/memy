@@ -1,7 +1,3 @@
-"""
-Facade for browser lifecycle, lock checks, and session creation.
-"""
-
 from __future__ import annotations
 
 from modules.browser_manager.browser_session import BrowserSession
@@ -13,13 +9,7 @@ from modules.browser_manager.profile_lock import (
 )
 from modules.browser_manager.session_mode import BrowserSessionMode
 
-
 class BrowserManager:
-    """
-    Entry point for scrapers and future upload automation.
-
-    Supports authenticated and anonymous persistent Chrome profiles.
-    """
 
     def __init__(self, config: BrowserConfig | None = None) -> None:
         self.config = config or load_browser_config()

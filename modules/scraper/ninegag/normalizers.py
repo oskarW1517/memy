@@ -1,7 +1,3 @@
-"""
-Normalize raw 9gag extractions into ``SourceMetadata``.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -13,16 +9,12 @@ from modules.scraper.ninegag.extractors import RawPostData
 
 _SLUG_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
-
 def build_meme_id(platform: str, post_id: str) -> str:
-    """Stable meme id from platform + post id."""
     slug = _SLUG_RE.sub("_", post_id).strip("_")[:80]
     return f"{platform}_{slug}"
-
 
 def normalize_post(
     raw: RawPostData,
@@ -51,7 +43,5 @@ def normalize_post(
         mime_type=mime_type,
     )
 
-
 def content_hash(path: str) -> str:
-    """Optional fingerprint helper for dedupe extensions."""
     return hashlib.sha256(path.encode("utf-8")).hexdigest()[:16]

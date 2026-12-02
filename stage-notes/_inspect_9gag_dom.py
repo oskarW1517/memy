@@ -1,5 +1,3 @@
-"""Show where data-entry-id sits relative to <article> and <img> in 9gag HTML."""
-
 from __future__ import annotations
 
 import gzip
@@ -9,12 +7,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-
 def main() -> int:
     snap = ROOT / "data" / "scrape_snapshots" / "9gag" / "9gag_gQ379W" / "page.html.gz"
     html = gzip.open(snap, "rt", encoding="utf-8", errors="replace").read()
 
-    # Find the first <article ...> block and print a compact tag outline.
     m = re.search(r"<article\b[^>]*>", html)
     if not m:
         print("no <article> found")
@@ -35,7 +31,6 @@ def main() -> int:
                 depth += 1
     print("\n".join(tags[:40]))
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

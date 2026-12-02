@@ -1,7 +1,3 @@
-"""
-Media resolution protocols and shared download pipeline.
-"""
-
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -18,9 +14,7 @@ from modules.scraper.media.resolution import (
 from modules.scraper.media.stream_downloader import DownloadResult, stream_download_url
 from modules.utils.paths import media_download_dir
 
-
 class MediaResolver(Protocol):
-    """Platform-specific canonical media resolver."""
 
     platform: str
 
@@ -31,11 +25,9 @@ class MediaResolver(Protocol):
         post_id: str | None = None,
         source: ResolutionSource = ResolutionSource.FEED_DOM,
     ) -> MediaResolutionMetadata:
-        """Map discovered feed URL to canonical download metadata."""
-
+        ...
 
 class BaseMediaResolver(ABC):
-    """Helper base with fallback attempt logging."""
 
     platform: str
 
@@ -69,17 +61,11 @@ class BaseMediaResolver(ABC):
     ) -> MediaResolutionMetadata:
         raise NotImplementedError
 
-
 def download_resolved_media(
     platform: str,
     meme_id: str,
     resolution: MediaResolutionMetadata,
 ) -> DownloadResult:
-    """
-    Download using ``preferred_download_url`` after host allowlist check.
-
-    Never downloads feed thumbnails unless explicitly selected as preferred.
-    """
     url = resolution.preferred_download_url
     if not url:
         raise ValueError("No preferred_download_url in MediaResolutionMetadata")
@@ -91,17 +77,11 @@ def download_resolved_media(
         filename_stem=meme_id,
     )
 
-
 def build_minimal_resolution(
     original_url: str,
     *,
     source: ResolutionSource = ResolutionSource.FEED_DOM,
 ) -> MediaResolutionMetadata:
-    """
-    Fallback when platform resolver not yet applied (backward compatibility).
-
-    Block 4+ platform resolvers should replace this path.
-    """
     from modules.scraper.media.resolution import infer_fidelity_tier_from_url
 
     tier = infer_fidelity_tier_from_url(original_url)

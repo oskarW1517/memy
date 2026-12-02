@@ -1,16 +1,10 @@
-"""
-Bridge between scraper layer and ``BrowserManager``.
-"""
-
 from __future__ import annotations
 
 from modules.browser_manager.browser_manager import BrowserManager
 from modules.browser_manager.browser_session import BrowserSession
 from modules.scraper.context import ScrapeContext
 
-
 class ScraperBrowserGateway:
-    """Opens browser sessions for a ``ScrapeContext`` (scrape or future upload)."""
 
     def __init__(self, browser_manager: BrowserManager | None = None) -> None:
         self._manager = browser_manager or BrowserManager()

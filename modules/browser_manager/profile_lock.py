@@ -1,9 +1,3 @@
-"""
-Chrome profile lock detection and safe human-guided recovery.
-
-Never deletes or mutates profile data automatically.
-"""
-
 from __future__ import annotations
 
 import enum
@@ -14,7 +8,6 @@ from pathlib import Path
 from modules.browser_manager.persona import chrome_user_data_dir
 from modules.browser_manager.session_mode import BrowserSessionMode
 
-# Chrome lock artifacts (Windows + cross-platform names).
 CHROME_LOCK_FILENAMES: tuple[str, ...] = (
     "SingletonLock",
     "SingletonSocket",
@@ -27,7 +20,6 @@ CHROME_LOCK_RELATIVE_DIRS: tuple[str, ...] = (
     "Default",
 )
 
-
 @dataclass(frozen=True)
 class ProfileLockReport:
     persona_id: str
@@ -39,26 +31,21 @@ class ProfileLockReport:
     def is_locked(self) -> bool:
         return len(self.lock_files) > 0
 
-
 class ProfileLockError(RuntimeError):
-    """Raised when profile locks block startup and user chose abort."""
 
     def __init__(self, report: ProfileLockReport, message: str) -> None:
         super().__init__(message)
         self.report = report
-
 
 class ProfileLockResolution(enum.StrEnum):
     RETRY = "retry"
     ABORT = "abort"
     SHOW_PATHS = "show_paths"
 
-
 def scan_profile_locks(
     persona_id: str,
     mode: BrowserSessionMode = BrowserSessionMode.AUTHENTICATED,
 ) -> ProfileLockReport:
-    """Return lock files present under the persona Chrome profile."""
     profile_path = chrome_user_data_dir(persona_id, mode)
     found: list[Path] = []
 
@@ -77,7 +64,6 @@ def scan_profile_locks(
         profile_path=profile_path,
         lock_files=tuple(found),
     )
-
 
 def format_lock_report(report: ProfileLockReport) -> str:
     lines = [
@@ -105,15 +91,11 @@ def format_lock_report(report: ProfileLockReport) -> str:
     )
     return "\n".join(lines)
 
-
 def prompt_profile_lock_resolution(
     report: ProfileLockReport,
     *,
     input_func: Callable[[str], str] = input,
 ) -> ProfileLockResolution:
-    """
-    Ask the operator how to proceed. Never modifies profile files.
-    """
     while True:
         print(format_lock_report(report))
         choice = input_func(
@@ -128,7 +110,6 @@ def prompt_profile_lock_resolution(
             return ProfileLockResolution.SHOW_PATHS
         print("Invalid choice. Please enter 1, 2, or 3.")
 
-
 def ensure_profile_unlocked(
     persona_id: str,
     mode: BrowserSessionMode,
@@ -137,11 +118,6 @@ def ensure_profile_unlocked(
     input_func: Callable[[str], str] = input,
     max_retries: int = 5,
 ) -> ProfileLockReport:
-    """
-    Block until profile is unlocked or user aborts.
-
-    Raises ``ProfileLockError`` on abort. Never deletes lock files.
-    """
     retries = 0
     while True:
         report = scan_profile_locks(persona_id, mode)
@@ -151,7 +127,8 @@ def ensure_profile_unlocked(
         if not interactive:
             raise ProfileLockError(
                 report,
-                "Chrome profile is locked and interactive resolution is disabled.",
+                "Chrome profile is locked (another Chrome window may be using it). "
+                "Close all Chrome windows that use this profile, then retry.",
             )
 
         resolution = prompt_profile_lock_resolution(report, input_func=input_func)

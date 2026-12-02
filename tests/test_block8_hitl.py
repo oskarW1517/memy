@@ -1,5 +1,3 @@
-"""Block 8 — human intervention + duplicate review tests (no browser/model)."""
-
 from __future__ import annotations
 
 import math
@@ -26,15 +24,12 @@ from modules.hitl.review import (
     run_duplicate_review,
 )
 
-
 def _unit(angle_deg: float, dim: int = 8) -> list[float]:
-    """Unit vector at *angle* from the x-axis in a 2-D plane inside ``dim``-D."""
     vec = [0.0] * dim
     rad = math.radians(angle_deg)
     vec[0] = math.cos(rad)
     vec[1] = math.sin(rad)
     return vec
-
 
 class InterventionTests(unittest.TestCase):
     def test_format_contains_required_fields(self) -> None:
@@ -71,7 +66,6 @@ class InterventionTests(unittest.TestCase):
         req = InterventionRequest(platform="9gag", issue="Cookie wall")
         self.assertTrue(pause_for_intervention(req, input_func=eof))
 
-
 class PromptDecisionTests(unittest.TestCase):
     def test_choices_map_to_decisions(self) -> None:
         for raw, expected in (
@@ -97,9 +91,7 @@ class PromptDecisionTests(unittest.TestCase):
 
         self.assertIsNone(prompt_review_decision(eof))
 
-
 class _ReviewDbTestCase(unittest.TestCase):
-    """Shared temp-DB fixture (8-d vectors keep vec0 tables tiny)."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -138,14 +130,11 @@ class _ReviewDbTestCase(unittest.TestCase):
                 download_timestamp=ts,
             )
         )
-        # upsert_embedding also advances the stage to embedding_ready.
         self.vectors.upsert_embedding(meme_id, vector)
 
     def _make_review_pair(self) -> None:
-        """Older + newer twin 35° apart (needs_review band)."""
         self._insert_ready_meme("m-old", _unit(0.0), "2026-01-01T00:00:00+00:00")
         self._insert_ready_meme("m-new", _unit(35.0), "2026-01-02T00:00:00+00:00")
-        # As the Block 7 dedupe scan would have left it.
         self.repo.set_duplicate_status("m-new", "needs_review")
 
     def _status(self, meme_id: str) -> str:
@@ -154,9 +143,7 @@ class _ReviewDbTestCase(unittest.TestCase):
     def _collection_of(self, meme_id: str):
         return self.repo.get_meme(meme_id)["collection_id"]
 
-
 class DuplicateReviewTests(_ReviewDbTestCase):
-    """run_duplicate_review over stored vectors (no CLIP model needed)."""
 
     def test_exact_decision_marks_newer_twin_only(self) -> None:
         self._make_review_pair()
@@ -215,7 +202,6 @@ class DuplicateReviewTests(_ReviewDbTestCase):
         row = self.collections.get_collection(str(col_new))
         self.assertIsNotNone(row)
         self.assertEqual(row["collection_name"], "cats")
-        # Newer twin resolved as variant so the queue stays idempotent.
         self.assertEqual(self._status("m-new"), "variant")
 
     def test_review_is_idempotent(self) -> None:
@@ -266,7 +252,6 @@ class DuplicateReviewTests(_ReviewDbTestCase):
         )
         self.assertEqual(sum(counts.values()), 0)
 
-
 class CollectionRepositoryTests(_ReviewDbTestCase):
     def test_create_and_get(self) -> None:
         collection_id = self.collections.create_collection(
@@ -278,7 +263,5 @@ class CollectionRepositoryTests(_ReviewDbTestCase):
         self.assertEqual(row["theme"], "animals")
         self.assertIsNone(self.collections.get_collection("nope"))
 
-
 if __name__ == "__main__":
     unittest.main()
-

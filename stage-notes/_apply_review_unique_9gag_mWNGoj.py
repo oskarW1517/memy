@@ -1,10 +1,3 @@
-"""Apply the human review decision for meme 9gag_mWNGoj (diagnostic one-shot).
-
-Decision (operator, 2026-11-20): UNIQUE — two different memes that only look
-similar in CLIP space. Applied to the newer twin, same semantics as
-modules/hitl/review.py (decision hits the meme currently in the queue).
-"""
-
 from __future__ import annotations
 
 import sys
@@ -12,11 +5,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from modules.database.connection import Database  # noqa: E402
-from modules.database.meme_repository import MemeRepository  # noqa: E402
+from modules.database.connection import Database
+from modules.database.meme_repository import MemeRepository
 
 MEME_ID = "9gag_mWNGoj"
-
 
 def main() -> int:
     db = Database()
@@ -37,7 +29,6 @@ def main() -> int:
     print(f"needs_review remaining: {remaining['c']}")
     db.close()
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,7 +1,3 @@
-"""
-9gag feed iteration — incremental scroll, dedupe, stale-safe discovery.
-"""
-
 from __future__ import annotations
 
 import random
@@ -15,22 +11,14 @@ from modules.scraper.ninegag.extractors import discover_feed_items
 if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
 
-
 @dataclass
 class FeedScrapeState:
-    """Tracks seen posts for incremental feed scraping."""
 
     seen_post_ids: set[str] = field(default_factory=set)
     collected: int = 0
     scroll_rounds: int = 0
 
-
 class NineGagFeedIterator:
-    """
-    Yields new ``post_id`` values from a live feed.
-
-    Does NOT snapshot elements — consumers re-query DOM per post_id.
-    """
 
     def __init__(
         self,

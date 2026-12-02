@@ -1,5 +1,3 @@
-"""Ranking engine public API."""
-
 from __future__ import annotations
 
 from modules.ranking.config import (

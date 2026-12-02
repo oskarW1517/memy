@@ -1,16 +1,3 @@
-"""
-Media sanitizer (Block 5, PRD Component C).
-
-Validates downloaded media on disk (magic bytes), strips EXIF/metadata from
-images via Pillow re-encode, and writes sanitized copies to
-``data/media/sanitized/{platform}/`` with normalized filenames.
-
-Videos (mp4/webm) are validated by magic bytes and copied as-is — V1 has no
-ffmpeg in the stack, so container metadata is not stripped for video yet.
-
-No OCR/embeddings here; pipeline stage advances scraped -> sanitized only.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -36,10 +23,8 @@ _VIDEO_MIMES = frozenset({"video/mp4", "video/webm"})
 
 _MAGIC_READ_BYTES = 16
 
-
 class SanitizeError(RuntimeError):
-    """Raised when a media file fails sanitization validation."""
-
+    pass
 
 @dataclass(frozen=True)
 class SanitizeResult:
@@ -49,24 +34,14 @@ class SanitizeResult:
     sanitized_path: Path | None = None
     reason: str | None = None
 
-
 def detect_file_mime(path: Path) -> str | None:
-    """Detect MIME from on-disk magic bytes (first 16 bytes)."""
     with path.open("rb") as fh:
         header = fh.read(_MAGIC_READ_BYTES)
     if looks_like_html(header, None):
         return None
     return detect_mime_from_magic(header)
 
-
 def strip_image_metadata(src: Path, dst: Path) -> None:
-    """
-    Re-encode an image without EXIF/text metadata.
-
-    JPEG: Pillow drops EXIF on save unless explicitly passed.
-    PNG:  empty PngInfo + popped 'exif' info entry.
-    GIF/WebP: re-saved (multi-frame preserved).
-    """
     img = Image.open(src)
     fmt = (img.format or "").upper()
 
@@ -95,14 +70,7 @@ def strip_image_metadata(src: Path, dst: Path) -> None:
     else:
         raise SanitizeError(f"Unsupported image format for sanitization: {fmt}")
 
-
 def sanitize_file(src: Path, dst: Path) -> str:
-    """
-    Validate ``src`` on disk and write a sanitized copy to ``dst``.
-
-    Returns the detected MIME type. Raises SanitizeError on any validation
-    failure (missing file, unknown magic bytes, HTML body, bad format).
-    """
     if not src.is_file():
         raise SanitizeError(f"Source file missing: {src}")
 
@@ -119,11 +87,10 @@ def sanitize_file(src: Path, dst: Path) -> str:
         if mime in _IMAGE_MIMES:
             strip_image_metadata(src, dst)
         else:
-            # Video: validated copy (no container metadata stripping in V1).
             shutil.copyfile(src, dst)
     except SanitizeError:
         raise
-    except Exception as exc:  # Pillow decode errors, IO errors, ...
+    except Exception as exc:
         _remove_quietly(dst)
         raise SanitizeError(f"Sanitization failed for {src.name}: {exc}") from exc
 
@@ -133,18 +100,11 @@ def sanitize_file(src: Path, dst: Path) -> str:
 
     return mime
 
-
 def sanitize_meme(
     meme_row: sqlite3.Row,
     *,
     sanitized_root: Path,
 ) -> SanitizeResult:
-    """
-    Sanitize one scraped meme row (``memes`` table).
-
-    Normalized output name: ``{meme_id}{ext}`` under
-    ``sanitized_root/{platform}/``.
-    """
     meme_id = str(meme_row["meme_id"])
     platform = str(meme_row["source_platform"] or "unknown")
     local_raw = meme_row["local_file_path"]
@@ -184,7 +144,6 @@ def sanitize_meme(
     return SanitizeResult(
         meme_id=meme_id, ok=True, detected_mime=mime, sanitized_path=dst
     )
-
 
 def _remove_quietly(path: Path) -> None:
     try:

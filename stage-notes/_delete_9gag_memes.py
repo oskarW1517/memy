@@ -1,10 +1,3 @@
-"""Delete all 9gag memes (the icon-scraped batch) from DB + media folder.
-
-Usage: python stage-notes/_delete_9gag_memes.py [--keep-media]
-Deletes rows in memes, meme_pipeline_state, embedding_tasks, meme_vectors
-and the downloaded image files under data/media/images/9gag/.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -12,7 +5,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-
 
 def main() -> int:
     from modules.database.config import DatabaseConfig
@@ -51,7 +43,6 @@ def main() -> int:
     print(f"remaining memes in DB: {remaining}")
     return 0
 
-
 def sqlite3_count(db_path: Path) -> int:
     import sqlite3
     c = sqlite3.connect(db_path)
@@ -59,7 +50,6 @@ def sqlite3_count(db_path: Path) -> int:
         return c.execute("SELECT COUNT(*) FROM memes").fetchone()[0]
     finally:
         c.close()
-
 
 if __name__ == "__main__":
     sys.exit(main())

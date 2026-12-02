@@ -1,5 +1,3 @@
-"""OCR + language detection pipeline (PRD Component D, Block 6)."""
-
 from modules.ocr.engine import (
     BaseOcrEngine,
     EasyOcrEngine,

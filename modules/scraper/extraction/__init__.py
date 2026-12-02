@@ -1,5 +1,3 @@
-"""Two-stage feed → post-page extraction contracts."""
-
 from modules.scraper.extraction.two_stage import (
     FeedDiscoveryStage,
     FeedPostRef,

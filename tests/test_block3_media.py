@@ -1,5 +1,3 @@
-"""Block 3 — media validation and download tests."""
-
 from __future__ import annotations
 
 import tempfile
@@ -9,7 +7,6 @@ from unittest.mock import MagicMock, patch
 
 from modules.scraper.media.stream_downloader import MediaDownloadError, stream_download_url
 from modules.scraper.media.validator import validate_media_chunk
-
 
 class Block3MediaValidatorTests(unittest.TestCase):
     def test_rejects_html_body(self) -> None:
@@ -29,7 +26,6 @@ class Block3MediaValidatorTests(unittest.TestCase):
         header = b"\xff\xd8\xff\xe0" + b"\x00" * 12
         result = validate_media_chunk(header, declared_mime="text/html")
         self.assertFalse(result.ok)
-
 
 class Block3StreamDownloadTests(unittest.TestCase):
     def test_stream_download_validates_before_write(self) -> None:
@@ -72,7 +68,6 @@ class Block3StreamDownloadTests(unittest.TestCase):
                         Path(tmp),
                         filename_stem="bad",
                     )
-
 
 if __name__ == "__main__":
     unittest.main()

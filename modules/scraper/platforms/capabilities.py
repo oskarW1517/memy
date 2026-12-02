@@ -1,15 +1,9 @@
-"""
-Platform capability flags for scrapers and future uploaders.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 @dataclass(frozen=True)
 class PlatformCapabilities:
-    """Describes what a platform supports (V1 registry)."""
 
     platform_id: str
     display_name: str

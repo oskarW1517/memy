@@ -1,9 +1,3 @@
-"""
-Load native SQLite vector extensions (sqlite-vec primary, sqlite-vss fallback).
-
-No JSON/BLOB cosine hacks — vector search must use vec0 / vss virtual tables.
-"""
-
 from __future__ import annotations
 
 import enum
@@ -13,12 +7,10 @@ from pathlib import Path
 
 from modules.database.config import DatabaseConfig
 
-
 class VectorBackendKind(enum.StrEnum):
     SQLITE_VEC = "sqlite-vec"
     SQLITE_VSS = "sqlite-vss"
     UNAVAILABLE = "unavailable"
-
 
 @dataclass(frozen=True)
 class VectorExtensionInfo:
@@ -26,9 +18,8 @@ class VectorExtensionInfo:
     version: str | None
     error: str | None = None
 
-
 def _load_sqlite_vec(connection: sqlite3.Connection) -> VectorExtensionInfo:
-    import sqlite_vec  # type: ignore[import-untyped]
+    import sqlite_vec
 
     connection.enable_load_extension(True)
     try:
@@ -40,14 +31,13 @@ def _load_sqlite_vec(connection: sqlite3.Connection) -> VectorExtensionInfo:
     version = str(row[0]) if row else None
     return VectorExtensionInfo(kind=VectorBackendKind.SQLITE_VEC, version=version)
 
-
 def _load_sqlite_vss(
     connection: sqlite3.Connection, extension_path: Path | None
 ) -> VectorExtensionInfo:
     connection.enable_load_extension(True)
     try:
         try:
-            import sqlite_vss  # type: ignore[import-not-found]
+            import sqlite_vss
 
             sqlite_vss.load(connection)
         except ImportError:
@@ -72,28 +62,22 @@ def _load_sqlite_vss(
 
     return VectorExtensionInfo(kind=VectorBackendKind.SQLITE_VSS, version=None)
 
-
 def load_vector_extension(
     connection: sqlite3.Connection, config: DatabaseConfig
 ) -> VectorExtensionInfo:
-    """
-    Load the configured vector backend into ``connection``.
-
-    Order when ``vector_backend=auto``: sqlite-vec, then sqlite-vss.
-    """
     preference = config.vector_backend
     errors: list[str] = []
 
     if preference in ("auto", "sqlite-vec"):
         try:
             return _load_sqlite_vec(connection)
-        except Exception as exc:  # noqa: BLE001 — collect for fallback message
+        except Exception as exc:
             errors.append(f"sqlite-vec: {exc}")
 
     if preference in ("auto", "sqlite-vss"):
         try:
             return _load_sqlite_vss(connection, config.sqlite_vss_extension_path)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             errors.append(f"sqlite-vss: {exc}")
 
     if preference not in ("auto", "sqlite-vec", "sqlite-vss"):

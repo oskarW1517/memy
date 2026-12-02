@@ -1,7 +1,3 @@
-"""
-Browser manager configuration (``.env`` / environment).
-"""
-
 from __future__ import annotations
 
 import os
@@ -9,10 +5,8 @@ from dataclasses import dataclass
 
 from modules.database.config import _load_dotenv_file
 
-
 @dataclass(frozen=True)
 class BrowserConfig:
-    """V1 browser settings — headed Chrome only."""
 
     headed: bool
     page_load_timeout_sec: int
@@ -27,14 +21,12 @@ class BrowserConfig:
     scroll_pause_max_sec: float
     viewport_presets: tuple[tuple[int, int], ...]
 
-
 DEFAULT_VIEWPORTS: tuple[tuple[int, int], ...] = (
     (1366, 768),
     (1440, 900),
     (1536, 864),
     (1920, 1080),
 )
-
 
 def load_browser_config() -> BrowserConfig:
     _load_dotenv_file()

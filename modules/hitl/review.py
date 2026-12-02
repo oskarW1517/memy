@@ -1,20 +1,3 @@
-"""Interactive duplicate review (PRD Component E human-review menu).
-
-Walks every ``needs_review`` meme, shows its closest stored twin, and lets
-the operator choose:
-
-    1. Exact duplicate   -> newer twin marked ``exact_duplicate``
-    2. Variant           -> newer twin marked ``variant``
-    3. Unique            -> newer twin marked ``unique``
-    4. Create collection -> both twins assigned to a new collection and the
-                            newer twin marked ``variant`` (related, not an
-                            exact duplicate) so the queue stays resolved
-
-Decisions are applied to the **newer** twin only — the older one keeps its
-status as the clean reference, consistent with the Block 7 dedupe engine.
-The flow is idempotent: a resolved meme no longer appears in the queue.
-"""
-
 from __future__ import annotations
 
 import enum
@@ -25,13 +8,11 @@ from modules.database.collection_repository import CollectionRepository
 from modules.database.embedding_repository import EmbeddingRepository
 from modules.database.meme_repository import MemeRepository
 
-
 class ReviewDecision(enum.StrEnum):
     EXACT_DUPLICATE = "exact_duplicate"
     VARIANT = "variant"
     UNIQUE = "unique"
     CREATE_COLLECTION = "create_collection"
-
 
 _DECISION_MENU = (
     "Choose:",
@@ -41,15 +22,9 @@ _DECISION_MENU = (
     "  4. Create collection",
 )
 
-
 def prompt_review_decision(
     input_func: Callable[[str], str] = input,
 ) -> ReviewDecision | None:
-    """Ask the operator for a review decision (menu above).
-
-    Returns ``None`` on EOF (non-interactive stdin) so the caller can skip
-    the pair without changing its status.
-    """
     while True:
         print("\n".join(_DECISION_MENU))
         try:
@@ -66,20 +41,15 @@ def prompt_review_decision(
             return ReviewDecision.CREATE_COLLECTION
         print("Invalid choice. Please enter 1, 2, 3, or 4.")
 
-
 def _cosine_from_distance(distance: float) -> float:
-    """Cosine similarity from Euclidean distance between unit vectors."""
     return 1.0 - (distance * distance) / 2.0
 
-
 def _split_twin_pair(row_a: sqlite3.Row, row_b: sqlite3.Row):
-    """Return ``(older, newer)`` using download_timestamp then meme_id order."""
     key_a = (str(row_a["download_timestamp"] or ""), str(row_a["meme_id"]))
     key_b = (str(row_b["download_timestamp"] or ""), str(row_b["meme_id"]))
     if key_a <= key_b:
         return row_a, row_b
     return row_b, row_a
-
 
 def _media_path(row: sqlite3.Row) -> str:
     for key in ("sanitized_file_path", "local_file_path"):
@@ -87,7 +57,6 @@ def _media_path(row: sqlite3.Row) -> str:
         if value:
             return str(value)
     return "(no local file)"
-
 
 def run_duplicate_review(
     connection: sqlite3.Connection,
@@ -98,11 +67,6 @@ def run_duplicate_review(
     platform: str | None = None,
     input_func: Callable[[str], str] = input,
 ) -> dict[str, int]:
-    """Interactively resolve every ``needs_review`` meme.
-
-    Returns counts per decision value plus ``skipped`` (no vector / no twin
-    found / EOF at the prompt). Commits after each resolved pair.
-    """
     sql = "SELECT m.meme_id FROM memes m WHERE m.duplicate_status = 'needs_review'"
     params: list[object] = []
     if platform:
@@ -174,7 +138,6 @@ def run_duplicate_review(
             collection_id = collection_repo.create_collection(name)
             meme_repo.set_collection_id(str(older["meme_id"]), collection_id)
             meme_repo.set_collection_id(newer_id, collection_id)
-            # Related but not an exact duplicate — keeps the queue resolved.
             meme_repo.set_duplicate_status(newer_id, "variant")
             counts[decision.value] += 1
             print(

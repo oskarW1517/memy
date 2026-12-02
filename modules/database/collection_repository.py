@@ -1,15 +1,11 @@
-"""CRUD for ``collections`` (Block 8 human review)."""
-
 from __future__ import annotations
 
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 
-
 def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
 
 class CollectionRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:
@@ -23,7 +19,6 @@ class CollectionRepository:
         language: str | None = None,
         notes: str | None = None,
     ) -> str:
-        """Insert a new collection and return its generated id."""
         collection_id = f"col-{uuid.uuid4().hex[:12]}"
         self._conn.execute(
             """

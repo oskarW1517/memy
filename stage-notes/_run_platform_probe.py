@@ -1,5 +1,3 @@
-"""One-off platform research probe (Block 3.5). Not part of production scraper."""
-
 from __future__ import annotations
 
 import json
@@ -12,7 +10,6 @@ from selenium.webdriver.common.by import By
 
 OUT = Path(__file__).with_name("research_raw.json")
 
-
 def make_driver() -> webdriver.Chrome:
     options = Options()
     options.add_argument("--headless=new")
@@ -21,7 +18,6 @@ def make_driver() -> webdriver.Chrome:
     options.add_argument("--lang=pl-PL,en-US")
     options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
     return webdriver.Chrome(options=options)
-
 
 def perf_urls(logs: list) -> list[str]:
     urls: list[str] = []
@@ -36,7 +32,6 @@ def perf_urls(logs: list) -> list[str]:
         if url:
             urls.append(url)
     return urls
-
 
 def summarize_dom(driver: webdriver.Chrome) -> dict:
     tag_counts: dict[str, int] = {}
@@ -71,7 +66,6 @@ def summarize_dom(driver: webdriver.Chrome) -> dict:
         ),
         "post_selector_counts": post_counts,
     }
-
 
 def probe(name: str, url: str, scrolls: int = 3) -> dict:
     result: dict = {"name": name, "url": url, "errors": []}
@@ -155,7 +149,6 @@ def probe(name: str, url: str, scrolls: int = 3) -> dict:
         driver.quit()
     return result
 
-
 def main() -> None:
     targets = [
         ("9gag_trending", "https://9gag.com/trending"),
@@ -167,7 +160,6 @@ def main() -> None:
     findings = [probe(n, u) for n, u in targets]
     OUT.write_text(json.dumps(findings, indent=2), encoding="utf-8")
     print(f"Wrote {OUT}")
-
 
 if __name__ == "__main__":
     main()

@@ -1,12 +1,14 @@
-"""Block 4 — jebzdzidy / JBZD scraper tests."""
-
 from __future__ import annotations
 
 import unittest
 from unittest.mock import MagicMock, patch
 
 from modules.scraper.extraction.two_stage import FeedPostRef, PostPageExtraction
-from modules.scraper.jebzdzidy.extractors import feed_url_for_mode
+from modules.scraper.jebzdzidy.extractors import (
+    _extract_categories,
+    _parse_post_time,
+    feed_url_for_mode,
+)
 from modules.scraper.jebzdzidy.feed import JebzdzidyFeedIterator
 from modules.scraper.jebzdzidy.media_resolver import (
     JebzdzidyMediaResolver,
@@ -15,7 +17,6 @@ from modules.scraper.jebzdzidy.media_resolver import (
 )
 from modules.scraper.jebzdzidy.normalizers import build_meme_id, normalize_post
 from modules.scraper.media.resolution import MediaFidelityTier
-
 
 class Block4JebzdzidyNormalizerTests(unittest.TestCase):
     def test_build_meme_id(self) -> None:
@@ -37,6 +38,70 @@ class Block4JebzdzidyNormalizerTests(unittest.TestCase):
         self.assertEqual(source.likes_count, 19)
         self.assertNotIn("ocr_text", source.to_dict())
 
+    def test_normalize_maps_posted_at_and_categories(self) -> None:
+        extracted = PostPageExtraction(
+            post_id="4682388",
+            canonical_permalink="https://jbzd.com.pl/obr/4682388/test",
+            media_url="https://i1.jbzd.com.pl/contents/2026/05/normal/a.jpg",
+            media_type="image",
+            title="Test",
+            likes_count=94,
+            comments_count=7,
+            posted_at="2026-11-18T18:13:56",
+            categories=["Humor"],
+            platform_tags=["mem"],
+        )
+        source = normalize_post(extracted, scrape_mode="top_weekly")
+        self.assertEqual(source.post_timestamp, "2026-11-18T18:13:56")
+        self.assertEqual(source.categories, ["Humor"])
+
+class Block4JebzdzidyPostTimeTests(unittest.TestCase):
+    def _driver_with_time_element(self, data_date=None, text=""):
+        element = MagicMock()
+        element.get_attribute.return_value = data_date
+        element.text = text
+        driver = MagicMock()
+        driver.find_element.return_value = element
+        return driver
+
+    def test_parse_post_time_prefers_data_date_attribute(self) -> None:
+        driver = self._driver_with_time_element(
+            data_date="2026-11-18 18:13:56", text="22 godz."
+        )
+        self.assertEqual(_parse_post_time(driver), "2026-11-18T18:13:56")
+
+    def test_parse_post_time_relative_fallback(self) -> None:
+        driver = self._driver_with_time_element(data_date=None, text="45 min.")
+        parsed = _parse_post_time(driver)
+        assert parsed is not None
+        from datetime import datetime, timedelta, timezone
+
+        delta = datetime.now(timezone.utc) - datetime.fromisoformat(parsed)
+        self.assertLess(abs(delta - timedelta(minutes=45)).total_seconds(), 120)
+
+    def test_parse_post_time_missing_returns_none(self) -> None:
+        driver = MagicMock()
+        from selenium.common.exceptions import NoSuchElementException
+
+        driver.find_element.side_effect = NoSuchElementException("no time")
+        self.assertIsNone(_parse_post_time(driver))
+
+class Block4JebzdzidyCategoryTests(unittest.TestCase):
+    def test_extract_categories_in_order_and_deduped(self) -> None:
+        elements = [MagicMock(), MagicMock()]
+        elements[0].text = "Humor"
+        elements[1].text = "Video"
+        driver = MagicMock()
+        driver.find_elements.return_value = elements
+        self.assertEqual(_extract_categories(driver), ["Humor", "Video"])
+
+    def test_extract_categories_dedupes_repeats(self) -> None:
+        first, second = MagicMock(), MagicMock()
+        first.text = "Humor"
+        second.text = "Humor"
+        driver = MagicMock()
+        driver.find_elements.return_value = [first, second]
+        self.assertEqual(_extract_categories(driver), ["Humor"])
 
 class Block4JebzdzidyMediaResolverTests(unittest.TestCase):
     def test_small_to_normal_upgrade(self) -> None:
@@ -58,7 +123,6 @@ class Block4JebzdzidyMediaResolverTests(unittest.TestCase):
         self.assertFalse(
             is_jbzd_media_url("https://jbzd.com.pl/images/coins/coin.png")
         )
-
 
 class Block4JebzdzidyFeedTests(unittest.TestCase):
     def test_feed_url_canonical_origin(self) -> None:
@@ -85,7 +149,6 @@ class Block4JebzdzidyFeedTests(unittest.TestCase):
             refs = list(JebzdzidyFeedIterator(driver, limit=3, max_scroll_rounds=3))
 
         self.assertEqual([r.post_id for r in refs], ["1", "2", "3"])
-
 
 if __name__ == "__main__":
     unittest.main()

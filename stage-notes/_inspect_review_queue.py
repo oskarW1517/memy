@@ -1,9 +1,3 @@
-"""Inspect the needs_review queue: show each pending meme + closest twin.
-
-Usage: python stage-notes/_inspect_review_queue.py
-Read-only; safe to run any time.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -11,9 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from modules.database.connection import Database  # noqa: E402
-from modules.database.embedding_repository import EmbeddingRepository  # noqa: E402
-
+from modules.database.connection import Database
+from modules.database.embedding_repository import EmbeddingRepository
 
 def main() -> int:
     db = Database()
@@ -57,7 +50,6 @@ def main() -> int:
 
     db.close()
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
