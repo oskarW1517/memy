@@ -142,9 +142,12 @@
                   <th>Preview</th>
                   <th>ID</th>
                   <th>Platform</th>
-                  <th>Lang</th>
+                  <th>Posted</th>
+                  <th>Author</th>
+                  <th>Category / tags</th>
                   <th>OCR / caption</th>
                   <th class="num">Likes</th>
+                  <th class="num">Comments</th>
                   <th class="num">NSFW</th>
                   <th>Status</th>
                   <th>Actions</th>
@@ -165,11 +168,18 @@
                     </td>
                     <td class="mono" title="{{ meme.meme_id }}">{{ meme.meme_id[:16] }}</td>
                     <td>{{ meme.source_platform or '—' }}</td>
-                    <td>{{ meme.detected_language or '—' }}</td>
+                    <td class="posted" title="{{ meme.post_timestamp or '' }}">
+                      {{ meme.post_timestamp[:16].replace('T', ' ') if meme.post_timestamp else '—' }}
+                    </td>
+                    <td>{{ meme.author_username or '—' }}</td>
+                    <td class="tags-cell" title="{{ (meme.categories + meme.tags) | join(', ') }}">
+                      <span class="tags-clamp">{{ ((meme.categories + meme.tags) | join(' · ') or '—')[:60] }}</span>
+                    </td>
                     <td class="ocr" title="{{ (meme.ocr_text or meme.caption_text) or '' }}">
                       {{ ((meme.ocr_text or meme.caption_text) or '—')[:60] }}
                     </td>
                     <td class="num">{{ meme.likes_count if meme.likes_count is not none else '—' }}</td>
+                    <td class="num">{{ meme.comments_count if meme.comments_count is not none else '—' }}</td>
                     <td class="num">
                       {% if meme.nsfw_flag %}<span class="pill pill-nsfw">NSFW</span>{% elif meme.nsfw_flag == 0 %}no{% else %}&mdash;{% endif %}
                     </td>
@@ -233,7 +243,7 @@
         let anyRunning = false;
         for (const job of jobs) {
           if (job.status === 'running') anyRunning = true;
-          appendLog('\n===== ' + job.name + ' [' + job.status] =====\n' + job.log);
+          appendLog('\n===== ' + job.name + ' [' + job.status + '] =====\n' + job.log);
         }
         const el = document.getElementById('job-log');
         el.classList.remove('muted');

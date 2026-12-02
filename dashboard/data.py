@@ -1,43 +1,19 @@
-"""
-Read-only data access for the Flask dashboard (Block 9).
-
-The dashboard never writes to the database; it only aggregates and lists what
-the pipeline has already produced. Every public function opens a short-lived
-``Database`` handle, reads, and closes it in a ``finally`` block — the same
-pattern ``launcher.py`` uses — so the dev server stays safe under concurrent
-requests (SQLite connections are not shared across threads here).
-
-All functions return plain ``dict``/``list`` payloads that are safe to hand
-straight to a Jinja2 template.
-"""
-
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from modules.database.config import load_database_config
 from modules.database.pipeline import PipelineStage
 
-
 def _db_exists() -> bool:
-    """True once ``python launcher.py db init`` has created the file."""
     return load_database_config().db_path.is_file()
 
-
-# Display order for the pipeline funnel (PRD §7 processing chain).
 _STAGE_ORDER = tuple(stage.value for stage in PipelineStage)
 
-# Display order for duplicate classification (schema CHECK constraint set).
 _DUPLICATE_ORDER = ("unique", "exact_duplicate", "variant", "needs_review")
 
-
 def get_overview() -> dict[str, Any]:
-    """Aggregate counts for the overview page.
-
-    Mirrors ``launcher.py cmd_status`` so the web UI and the console report
-    agree on the numbers. Returns ``{"initialized": False}`` when the database
-    file has not been created yet (the template shows a setup hint).
-    """
     if not _db_exists():
         return {"initialized": False}
 
@@ -77,7 +53,6 @@ def get_overview() -> dict[str, Any]:
     return {
         "initialized": True,
         "total_memes": total_memes,
-        # Ordered so the template can render a stable funnel / breakdown.
         "stages": [(s, stages.get(s, 0)) for s in _STAGE_ORDER],
         "pending_embedding_tasks": pending,
         "duplicate_status": [
@@ -88,13 +63,7 @@ def get_overview() -> dict[str, Any]:
         "platforms": sorted(platforms.items()),
     }
 
-
 def list_memes(limit: int = 50) -> list[dict[str, Any]]:
-    """Return the most recent memes with their display fields (newest first).
-
-    Joins ``meme_pipeline_state`` so each row carries its current stage. An
-    empty list is returned when the database has not been initialized yet.
-    """
     if not _db_exists():
         return []
 
@@ -107,7 +76,8 @@ def list_memes(limit: int = 50) -> list[dict[str, Any]]:
             SELECT m.meme_id, m.source_platform, m.source_url,
                    m.post_timestamp, m.download_timestamp,
                    m.detected_language, m.ocr_text, m.caption_text,
-                   m.likes_count, m.comments_count, m.nsfw_flag,
+                   m.author_username, m.likes_count, m.comments_count,
+                   m.tags, m.categories, m.nsfw_flag,
                    m.duplicate_status, m.collection_id,
                    m.sanitized_file_path, m.local_file_path,
                    ps.stage AS pipeline_stage
@@ -121,11 +91,22 @@ def list_memes(limit: int = 50) -> list[dict[str, Any]]:
     finally:
         db.close()
 
-    return [dict(row) for row in rows]
-
+    results = []
+    for row in rows:
+        item = dict(row)
+        for key in ("tags", "categories"):
+            raw = item.get(key)
+            if raw:
+                try:
+                    item[key] = json.loads(raw)
+                except (TypeError, ValueError):
+                    item[key] = []
+            else:
+                item[key] = []
+        results.append(item)
+    return results
 
 def get_meme(meme_id: str) -> dict[str, Any] | None:
-    """Return a single meme with its pipeline state, or ``None`` if unknown."""
     if not _db_exists():
         return None
 
@@ -147,12 +128,6 @@ def get_meme(meme_id: str) -> dict[str, Any] | None:
 
     return dict(row) if row is not None else None
 
-
 def media_candidates(meme: dict[str, Any]) -> list[str]:
-    """Ordered candidate file paths for a meme's preview.
-
-    Sanitized copies are preferred (EXIF-stripped, validated in Block 5); the
-    raw download is the fallback. Empty entries are dropped.
-    """
     candidates = [meme.get("sanitized_file_path"), meme.get("local_file_path")]
     return [c for c in candidates if c]
