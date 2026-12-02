@@ -30,6 +30,3 @@ def media_download_dir(platform: str) -> Path:
 
 def media_sanitized_dir(platform: str) -> Path:
     return data_dir("media", "sanitized", platform)
-
-def deprecated_chromadb_dir() -> Path:
-    return data_dir("metadata", "chromadb")
