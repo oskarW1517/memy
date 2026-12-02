@@ -55,6 +55,10 @@
           <span class="stat-num">{{ overview.collections }}</span>
           <span class="stat-label">Collections</span>
         </div>
+        <div class="card stat {% if overview.nsfw %}warn{% endif %}">
+          <span class="stat-num">{{ overview.nsfw }}</span>
+          <span class="stat-label">NSFW flagged</span>
+        </div>
       </section>
 
       {# ---------- Pipeline + duplicate breakdown ---------- #}

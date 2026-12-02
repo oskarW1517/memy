@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from modules.database.meme_repository import MemeRepository
+from modules.database.pipeline import PipelineStage
 from modules.utils.paths import derived_metadata_path
 
 _NSFW_PATTERNS: tuple[tuple[str, str], ...] = (
@@ -26,7 +27,7 @@ _NSFW_PATTERNS: tuple[tuple[str, str], ...] = (
     ("seks*", r"\bseks\w*"),
 )
 
-_COMPILED: tuple[tuple[str, re.Pattern[str]], ...] = (
+_COMPILED: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (label, re.compile(pattern)) for label, pattern in _NSFW_PATTERNS
 )
 
@@ -132,3 +133,37 @@ def apply_nsfw(
     if connection is not None:
         connection.commit()
     return path
+
+def classify_pending(
+    connection: sqlite3.Connection,
+    repo: MemeRepository,
+    *,
+    platform: str | None = None,
+    force: bool = False,
+    derived_dir: Path | None = None,
+) -> list[NsfwResult]:
+    sql = """
+        SELECT m.* FROM memes m
+        JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id
+        WHERE ps.stage IN (?, ?, ?)
+    """
+    params: list[object] = [
+        PipelineStage.OCR_COMPLETE.value,
+        PipelineStage.EMBEDDING_QUEUED.value,
+        PipelineStage.EMBEDDING_READY.value,
+    ]
+    if not force:
+        sql += " AND m.nsfw_flag IS NULL"
+    if platform:
+        sql += " AND m.source_platform = ?"
+        params.append(platform)
+
+    results: list[NsfwResult] = []
+    for row in connection.execute(sql, params).fetchall():
+        result = classify_meme(row)
+        derived_path = (
+            derived_dir / f"{result.meme_id}.json" if derived_dir else None
+        )
+        apply_nsfw(repo, result, derived_path=derived_path)
+        results.append(result)
+    return results

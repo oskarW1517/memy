@@ -119,6 +119,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
     )
 
+    nsfw = sub.add_parser(
+        "nsfw", help="Classify NSFW from caption/OCR text and filter uploads."
+    )
+    nsfw.add_argument(
+        "--platform",
+        default=None,
+        help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+    nsfw.add_argument(
+        "--set",
+        dest="nsfw_set_id",
+        metavar="MEME_ID",
+        default=None,
+        help="Manually mark a meme as NSFW (human override).",
+    )
+    nsfw.add_argument(
+        "--clear",
+        dest="nsfw_clear_id",
+        metavar="MEME_ID",
+        default=None,
+        help="Manually clear the NSFW flag on a meme (human override).",
+    )
+    nsfw.add_argument(
+        "--force",
+        action="store_true",
+        help="Reclassify memes that already have an NSFW decision.",
+    )
+
     embed = sub.add_parser(
         "embed", help="Generate CLIP embeddings for OCR-complete memes (Block 7)."
     )
@@ -149,7 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     pipeline = sub.add_parser(
         "pipeline",
-        help="Run the full post-scrape pipeline: sanitize -> ocr -> embed -> dedupe.",
+        help="Run the full post-scrape pipeline: sanitize -> ocr -> nsfw -> embed -> dedupe.",
     )
     pipeline.add_argument(
         "--platform",
@@ -218,6 +246,9 @@ def cmd_status() -> int:
         collections = conn.execute("SELECT COUNT(*) AS c FROM collections").fetchone()[
             "c"
         ]
+        nsfw = conn.execute(
+            "SELECT COUNT(*) AS c FROM memes WHERE nsfw_flag = 1"
+        ).fetchone()["c"]
     finally:
         db.close()
 
@@ -242,6 +273,7 @@ def cmd_status() -> int:
         f"\nReview queue (python launcher.py review): {dupes.get('needs_review', 0)}"
     )
     print(f"Collections: {collections}")
+    print(f"NSFW flagged: {nsfw}")
     return 0
 
 def cmd_dashboard(port: int) -> int:
@@ -481,6 +513,47 @@ def cmd_ocr(platform: str | None = None) -> int:
     finally:
         db.close()
 
+def cmd_nsfw(
+    platform: str | None = None,
+    set_id: str | None = None,
+    clear_id: str | None = None,
+    force: bool = False,
+) -> int:
+    from modules.analyzer.nsfw import apply_nsfw, classify_pending, human_result
+    from modules.database.connection import Database
+    from modules.database.meme_repository import MemeRepository
+
+    db = Database()
+    try:
+        repo = MemeRepository(db.connection)
+        if set_id or clear_id:
+            target = set_id or clear_id
+            row = db.connection.execute(
+                "SELECT meme_id FROM memes WHERE meme_id = ?", (target,)
+            ).fetchone()
+            if row is None:
+                print(f"Meme not found: {target}")
+                return 1
+            result = human_result(target, nsfw=set_id is not None)
+            apply_nsfw(repo, result)
+            db.connection.commit()
+            label = "NSFW" if set_id else "clean"
+            print(f"{target} marked as {label} (source=human)")
+            return 0
+
+        results = classify_pending(
+            db.connection, repo, platform=platform, force=force
+        )
+        db.connection.commit()
+        flagged = sum(1 for r in results if r.nsfw)
+        for r in results:
+            label = "NSFW" if r.nsfw else "clean"
+            print(f"  nsfw: {r.meme_id} -> {label} (conf={r.confidence:.2f})")
+        print(f"Done: classified={len(results)} flagged_nsfw={flagged}")
+        return 0
+    finally:
+        db.close()
+
 def cmd_embed(platform: str | None = None) -> int:
     from pathlib import Path
 
@@ -568,6 +641,7 @@ def cmd_pipeline(platform: str | None = None) -> int:
     stages = (
         ("sanitize", cmd_sanitize),
         ("ocr", cmd_ocr),
+        ("nsfw", cmd_nsfw),
         ("embed", cmd_embed),
         ("dedupe", cmd_dedupe),
     )
@@ -764,6 +838,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "ocr":
         return cmd_ocr(args.platform)
+
+    if args.command == "nsfw":
+        return cmd_nsfw(
+            args.platform,
+            set_id=args.nsfw_set_id,
+            clear_id=args.nsfw_clear_id,
+            force=args.force,
+        )
 
     if args.command == "embed":
         return cmd_embed(args.platform)

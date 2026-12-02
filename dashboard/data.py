@@ -47,6 +47,9 @@ def get_overview() -> dict[str, Any]:
         collections = conn.execute(
             "SELECT COUNT(*) AS c FROM collections"
         ).fetchone()["c"]
+        nsfw = conn.execute(
+            "SELECT COUNT(*) AS c FROM memes WHERE nsfw_flag = 1"
+        ).fetchone()["c"]
     finally:
         db.close()
 
@@ -60,6 +63,7 @@ def get_overview() -> dict[str, Any]:
         ],
         "review_queue": dupes.get("needs_review", 0),
         "collections": collections,
+        "nsfw": nsfw,
         "platforms": sorted(platforms.items()),
     }
 

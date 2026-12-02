@@ -26,6 +26,7 @@ CREATE TABLE memes (
     comments_count INTEGER,
     download_timestamp TEXT,
     ocr_text TEXT,
+    nsfw_flag INTEGER,
     upload_status TEXT
 )
 """
@@ -46,16 +47,17 @@ def _seed(conn: sqlite3.Connection, meme_id: str, **overrides) -> None:
         "comments_count": 10,
         "download_timestamp": datetime.now(timezone.utc).isoformat(),
         "ocr_text": None,
+        "nsfw_flag": None,
         "upload_status": None,
     }
     row.update(overrides)
     conn.execute(
         """INSERT INTO memes (meme_id, source_platform, detected_language,
                duplicate_status, likes_count, comments_count,
-               download_timestamp, ocr_text, upload_status)
+               download_timestamp, ocr_text, nsfw_flag, upload_status)
            VALUES (:meme_id, :source_platform, :detected_language,
                    :duplicate_status, :likes_count, :comments_count,
-                   :download_timestamp, :ocr_text, :upload_status)""",
+                   :download_timestamp, :ocr_text, :nsfw_flag, :upload_status)""",
         row,
     )
 
@@ -160,6 +162,14 @@ class SelectorTests(unittest.TestCase):
 
         candidates = select_upload_candidates(conn, self._config())
         self.assertEqual([c.meme_id for c in candidates], ["m-unique"])
+
+    def test_excludes_nsfw_memes(self) -> None:
+        conn = _connection()
+        _seed(conn, "m-clean", likes_count=500)
+        _seed(conn, "m-nsfw", nsfw_flag=1, likes_count=9999)
+
+        candidates = select_upload_candidates(conn, self._config())
+        self.assertEqual([c.meme_id for c in candidates], ["m-clean"])
 
     def test_sorts_by_score_desc_and_caps_at_max(self) -> None:
         conn = _connection()

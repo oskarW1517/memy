@@ -46,6 +46,7 @@ def select_upload_candidates(
             ocr_text
         FROM memes
         WHERE upload_status IS NULL
+        AND (nsfw_flag IS NULL OR nsfw_flag = 0)
         AND duplicate_status NOT IN ({})
     """.format(",".join(["?"] * len(rules.exclude_duplicate_status)))
     params: list = list(rules.exclude_duplicate_status)
