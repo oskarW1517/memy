@@ -41,14 +41,6 @@ def get_target_for_platform(
     return None
 
 def plan_scrape_batches(targets: list[ScrapeTarget]) -> list[list[ScrapeTarget]]:
-    """Split targets into sequential batches that can run concurrently.
-
-    Two scrapers sharing a Chrome profile (persona_id) cannot run at the same
-    time — Chrome locks its user-data-dir. Each batch therefore contains at
-    most one target per persona. If every target uses a distinct persona this
-    returns a single batch (full parallelism); otherwise it degrades to as few
-    sequential batches as possible.
-    """
     batches: list[list[ScrapeTarget]] = []
     for target in targets:
         for batch in batches:

@@ -104,7 +104,7 @@ def get_overview() -> dict[str, Any]:
 
 _QUEUE_ROW_LIMIT = 25
 
-# needs_review first, then variants, then known exact duplicates.
+
 _DUPLICATE_QUEUE_ORDER = (
     "CASE duplicate_status "
     "WHEN 'needs_review' THEN 0 "
@@ -119,7 +119,6 @@ _QUEUE_COLUMNS = """
 """
 
 def get_duplicate_queue(limit: int = _QUEUE_ROW_LIMIT) -> list[dict[str, Any]]:
-    """Duplicate queue (PRD Component F): every non-unique meme, most actionable first."""
     if not _db_exists():
         return []
 
@@ -144,7 +143,6 @@ def get_duplicate_queue(limit: int = _QUEUE_ROW_LIMIT) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 def get_pending_reviews(limit: int = _QUEUE_ROW_LIMIT) -> list[dict[str, Any]]:
-    """Pending reviews (PRD Component F): human review flag (Block 8 hook) + needs_review."""
     if not _db_exists():
         return []
 
@@ -169,7 +167,6 @@ def get_pending_reviews(limit: int = _QUEUE_ROW_LIMIT) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 def get_alerts(limit: int = _QUEUE_ROW_LIMIT) -> dict[str, Any]:
-    """Alerts (PRD Component F): pipeline failures and embedding task errors."""
     if not _db_exists():
         return {"available": False}
 

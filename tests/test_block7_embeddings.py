@@ -85,7 +85,6 @@ class ClipEmbedderTests(unittest.TestCase):
         self.assertEqual(EMBEDDING_DIMENSIONS, 512)
 
 class _OfflineTestCase(unittest.TestCase):
-    """The embedder must stay on the local HF cache once the model is there."""
 
     _OFFLINE_ENV = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "MEME_ENGINE_HF_OFFLINE")
     _CACHE_ENV = ("HF_HOME", "HF_CACHE_DIR")

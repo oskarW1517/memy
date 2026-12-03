@@ -8,15 +8,14 @@ CLIP_MODEL_NAME = "openai/clip-vit-base-patch32"
 EMBEDDING_DIMENSIONS = 512
 
 _IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"})
-# Files that make a HF snapshot usable without touching the network again.
+
 _WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pth", ".msgpack")
-# Env switches read by huggingface_hub / transformers / datasets at import time.
+
 _OFFLINE_ENV = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE")
 
 logger = logging.getLogger(__name__)
 
 def _offline_allowed() -> bool:
-    """Local-first is the default; set MEME_ENGINE_HF_OFFLINE=0 to allow Hub calls."""
     raw = os.environ.get("MEME_ENGINE_HF_OFFLINE", "1").strip().lower()
     return raw not in {"0", "false", "no", "off"}
 
@@ -43,14 +42,12 @@ def _first_frame_as_pil(video_path: Path):
     return Image.fromarray(rgb)
 
 def hf_snapshot_dir(model_name: str = CLIP_MODEL_NAME) -> Path:
-    """Where huggingface_hub stores a model: <hub>/models--<org>--<repo>."""
     from modules.utils.paths import huggingface_cache_dir
 
     slug = str(model_name).strip("/").replace("/", "--")
     return huggingface_cache_dir() / f"models--{slug}"
 
 def hf_model_is_cached(model_name: str = CLIP_MODEL_NAME) -> bool:
-    """True when a snapshot with weight files is already on disk."""
     snapshots = hf_snapshot_dir(model_name) / "snapshots"
     if not snapshots.is_dir():
         return False
@@ -68,16 +65,8 @@ def hf_model_is_cached(model_name: str = CLIP_MODEL_NAME) -> bool:
     return False
 
 def configure_hf_offline(model_name: str = CLIP_MODEL_NAME) -> tuple[bool, tuple[str, ...]]:
-    """Pin the Hugging Face stack to the local cache when the model is present.
-
-    Must run *before* ``sentence_transformers`` / ``transformers`` are imported,
-    because those libraries read the offline flags at import time.
-
-    Returns ``(cached, keys_this_call_set)``; an empty ``keys`` tuple means Hub
-    calls remain allowed (nothing cached yet, or offline mode was opted out).
-    """
     cached = hf_model_is_cached(model_name)
-    # Telemetry only ever fires on Hub requests; disable it unconditionally.
+
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     if not (cached and _offline_allowed()):
         return cached, ()
@@ -118,7 +107,7 @@ class ClipImageEmbedder:
             except Exception as exc:
                 if not cached:
                     raise
-                # Snapshot exists but is stale/partial: allow a download once.
+
                 for key in set_keys:
                     os.environ.pop(key, None)
                 logger.warning(

@@ -1,5 +1,26 @@
+# Human-readability artifacts: docs, notes, stage journals (removed on this branch)
+*.md
+!README.md
+PRD-meme-engine.md
+PROJECT-STATE.md
+**/ARCHITECTURE.md
+**/notes.json
+stage-notes/
+notes/
+journals/
+JOURNAL.md
+CHANGELOG.md
+TODO.md
+*_notes.txt
+*_notes.json
+block-*.txt
+pre-block*-*.txt
+platform-research.md
+research_raw.json
+
 # Python
 venv/
+.venv/
 __pycache__/
 *.py[cod]
 *$py.class

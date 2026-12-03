@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from modules.database.meme_repository import MemeRepository
@@ -169,9 +169,9 @@ def classify_pending(
     return results
 
 
-# ---------------------------------------------------------------------------
-# Content flags (Block 10 safety + style categories, schema v5)
-# ---------------------------------------------------------------------------
+
+
+
 
 CONTENT_CATEGORIES: tuple[str, ...] = (
     "nsfw",
@@ -248,7 +248,6 @@ class ContentResult:
 
 
 def classify_content(text: str) -> tuple[tuple[str, ...], float]:
-    """Return (matched_categories, confidence) across all content categories."""
     lowered = (text or "").lower()
     if not lowered.strip():
         return (), NO_TEXT_CONFIDENCE
@@ -329,7 +328,6 @@ def classify_content_pending(
     force: bool = False,
     derived_dir: Path | None = None,
 ) -> list[ContentResult]:
-    """Classify content flags for memes past OCR that have no decision yet."""
     sql = """
         SELECT m.* FROM memes m
         JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id

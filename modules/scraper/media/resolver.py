@@ -75,6 +75,9 @@ def download_resolved_media(
         url,
         media_download_dir(platform),
         filename_stem=meme_id,
+        redirect_validator=lambda final_url: assert_allowed_media_host(
+            platform, final_url
+        ),
     )
 
 def build_minimal_resolution(

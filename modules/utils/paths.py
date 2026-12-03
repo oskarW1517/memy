@@ -38,12 +38,6 @@ def engine_log_path() -> Path:
     return logs_dir("engine.log")
 
 def huggingface_cache_dir() -> Path:
-    """Root of the HF Hub model cache.
-
-    Mirrors the library's own resolution order: ``HF_CACHE_DIR`` names the cache
-    directory itself, ``HF_HOME`` points at its parent (cache lives in
-    ``<HF_HOME>/hub``), and the default is ``~/.cache/huggingface/hub``.
-    """
     import os
 
     raw = os.environ.get("HF_CACHE_DIR", "").strip()

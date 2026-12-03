@@ -1,22 +1,3 @@
-"""Language estimation for scraped memes (Block 6 extension).
-
-Detects the language of a meme by combining several text signals with
-different reliability weights:
-
-* structured metadata (caption + platform categories) - most reliable,
-* tags - weak signal; platforms tag posts with multilingual SEO terms and
-  proper nouns that carry little language information,
-* OCR text - least reliable; meme-image OCR is full of digits and garbage.
-
-Signals are detected separately and combined via weighted voting restricted
-to ``SUPPORTED_LANGUAGES``. A diacritics fast path handles Polish text that
-langdetect struggles with when it is short, and a small lexicon of
-unambiguous Polish words covers diacritic-free captions (OCR often drops
-diacritics). Ambiguous results return ``None`` instead of guessing.
-
-Results are stored in ``memes.detected_language`` with provenance written to
-the derived metadata JSON so ranking can prefer target-language content.
-"""
 
 from __future__ import annotations
 
@@ -47,19 +28,19 @@ STRUCTURED_WEIGHT = 3.0
 TAGS_WEIGHT = 0.5
 OCR_WEIGHT = 0.25
 
-# Letters that only occur in properly inflected Central-European text, so
-# seeing one is near-proof the text is not English. Code points are spelled
-# out to keep the file readable in any console encoding; the comments use
-# unicodedata.name() wording (checked against UnicodeData).
+
+
+
+
 _POLISH_DIACRITICS = frozenset(
-    "\u00d3\u00f3"  # O with acute
-    "\u0104\u0105"  # A with ogonek
-    "\u0106\u0107"  # C with acute
-    "\u0118\u0119"  # E with ogonek
-    "\u0141\u0142"  # L with stroke
-    "\u0143\u0144"  # N with acute
-    "\u015a\u015b"  # S with acute
-    "\u0179\u017a\u017b\u017c"  # Z with acute, Z with dot above
+    "\u00d3\u00f3"
+    "\u0104\u0105"
+    "\u0106\u0107"
+    "\u0118\u0119"
+    "\u0141\u0142"
+    "\u0143\u0144"
+    "\u015a\u015b"
+    "\u0179\u017a\u017b\u017c"
 )
 
 _POLISH_LEXICON = frozenset(
@@ -95,7 +76,6 @@ class LanguageEstimate:
         }
 
 def _clean_ocr_text(text: str) -> str:
-    """Drop OCR tokens that are mostly digits/symbols or too short."""
     kept: list[str] = []
     for token in _TOKEN_RE.findall(text):
         letters = sum(1 for ch in token if ch.isalpha())
@@ -104,7 +84,6 @@ def _clean_ocr_text(text: str) -> str:
     return " ".join(kept)
 
 def _detect_signal(text: str) -> dict[str, float]:
-    """Run langdetect on one signal; returns {language: probability}."""
     try:
         detected = langdetect.detect_langs(text)
     except LangDetectException:
@@ -137,7 +116,6 @@ def estimate_language(
     tags: list[str] | tuple[str, ...] | None = None,
     ocr_text: str | None = None,
 ) -> LanguageEstimate:
-    """Estimate the language of a meme from all available text signals."""
     structured_parts: list[str] = []
     if caption_text and str(caption_text).strip():
         structured_parts.append(str(caption_text).strip())
@@ -198,7 +176,6 @@ def estimate_language(
     return LanguageEstimate(None, winner, confidence, "text", total_length)
 
 def estimate_from_row(row: sqlite3.Row) -> LanguageEstimate:
-    """Run the estimator on one database row (tags/categories are JSON columns)."""
 
     def _json_list(key: str) -> list[str]:
         if key not in row.keys():
@@ -231,7 +208,6 @@ def estimate_from_row(row: sqlite3.Row) -> LanguageEstimate:
 def write_language_to_derived(
     estimate: LanguageEstimate, path: Path | None = None
 ) -> Path:
-    """Merge language provenance into the derived metadata JSON for the meme."""
     from modules.scraper.metadata.derived_schema import DerivedMetadata
 
     meme_id = str(estimate.meme_id) if estimate.meme_id else "unknown"
@@ -256,7 +232,6 @@ def classify_pending(
     force: bool = False,
     derived_dir: Path | None = None,
 ) -> list[LanguageEstimate]:
-    """Estimate language for memes that have OCR text but no language yet."""
     sql = """
         SELECT m.* FROM memes m
         JOIN meme_pipeline_state ps ON ps.meme_id = m.meme_id
@@ -288,5 +263,4 @@ def classify_pending(
 def set_manual_language(
     repo: MemeRepository, meme_id: str, language: str | None
 ) -> None:
-    """Human override: pins or clears the language of one meme."""
     repo.set_detected_language(meme_id, language)

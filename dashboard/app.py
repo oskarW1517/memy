@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import sys
+import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import Flask, abort, jsonify, render_template, request, send_file
 
@@ -10,26 +11,42 @@ from dashboard.activity_log import activity_log, install_logging_handler
 from dashboard.jobs import runner
 from modules.utils.paths import get_project_root
 
+
+
+
+_ALLOWED_MEDIA_SUFFIXES = frozenset(
+    {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".mp4", ".webm", ".mov", ".m4a"}
+)
+
+_LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1", "0::1")
+
 def _resolve_media_path(raw: str) -> Path | None:
     path = Path(raw).expanduser()
+    if path.suffix.lower() not in _ALLOWED_MEDIA_SUFFIXES:
+        return None
     if not path.is_absolute():
         path = get_project_root() / path
     return path if path.is_file() else None
 
+def is_blocked_cross_site_request(origin: str | None) -> bool:
+    if not origin:
+        return False
+    parsed = urlparse(origin)
+    host = parsed.hostname if parsed.hostname not in (None, "") else parsed.netloc
+    return host.lower().strip("[]") not in _LOOPBACK_HOSTS
+
+def dashboard_debug_enabled() -> bool:
+    raw = os.environ.get("MEME_ENGINE_DASHBOARD_DEBUG", "").strip().lower()
+    return raw in ("1", "true", "yes", "on")
+
 def create_app() -> Flask:
     app = Flask(__name__)
-    # Template edits show up without restarting the server (Jinja caches
-    # templates when debug is off).
+
+
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     install_logging_handler()
 
     def render_dashboard(active_tab: str) -> str:
-        """Render the dashboard with the requested tab opened.
-
-        ``/`` opens the Overview tab, ``/log`` opens the Activity log tab: the
-        log is part of the dashboard, so it can be reached with a single click
-        (top-bar button, "Open full log" button or the /log URL).
-        """
         overview = data.get_overview()
         initialized = bool(overview.get("initialized"))
         memes = data.list_memes(limit=50) if initialized else []
@@ -73,6 +90,9 @@ def create_app() -> Flask:
     @app.route("/api/run/<action>")
     def api_run(action: str):
         import launcher
+
+        if is_blocked_cross_site_request(request.headers.get("Origin")):
+            return jsonify({"error": "cross-site request blocked"}), 403
 
         actions = {
             "pipeline": lambda: launcher.cmd_pipeline(None),
@@ -118,6 +138,9 @@ def create_app() -> Flask:
     def api_delete_meme(meme_id: str):
         from modules.database.connection import Database
 
+        if is_blocked_cross_site_request(request.headers.get("Origin")):
+            return jsonify({"error": "cross-site request blocked"}), 403
+
         db = Database()
         try:
             row = db.connection.execute(
@@ -139,6 +162,9 @@ def create_app() -> Flask:
     def api_set_duplicate_status(meme_id: str):
         from modules.database.connection import Database
         from modules.database.meme_repository import MemeRepository
+
+        if is_blocked_cross_site_request(request.headers.get("Origin")):
+            return jsonify({"error": "cross-site request blocked"}), 403
 
         status = request.json.get("status") if request.is_json else None
         valid = ("unique", "exact_duplicate", "variant", "needs_review")
@@ -214,4 +240,10 @@ def create_app() -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=dashboard_debug_enabled(),
+    )

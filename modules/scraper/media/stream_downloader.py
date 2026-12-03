@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import URLError
@@ -14,6 +15,29 @@ from modules.scraper.media.validator import (
 DEFAULT_CHUNK_SIZE = 64 * 1024
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024
 MIN_HEADER_BYTES = 16
+
+
+
+
+_UNSAFE_STEM_RE = re.compile(r"""[\\/:*?"<>|\x00-\x1f]|\.\.""")
+
+
+def _validate_filename_stem(stem: str) -> str:
+    cleaned = (stem or "").strip()
+    if not cleaned or cleaned in (".", "..") or _UNSAFE_STEM_RE.search(cleaned):
+        raise MediaDownloadError(f"Unsafe media filename rejected: {stem!r}")
+    return cleaned
+
+
+def _dest_path_within(dest_dir: Path, stem: str, ext: str) -> Path:
+    root = dest_dir.resolve()
+    dest_path = (root / f"{stem}{ext}").resolve()
+    if not dest_path.is_relative_to(root):
+        raise MediaDownloadError(
+            f"Refusing to write media outside {root}: {dest_path}"
+        )
+    return dest_path
+
 
 @dataclass(frozen=True)
 class DownloadResult:
@@ -41,7 +65,9 @@ def stream_download_url(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     max_bytes: int = DEFAULT_MAX_BYTES,
     user_agent: str = "MemeEngine/1.0",
+    redirect_validator=None,
 ) -> DownloadResult:
+    stem = _validate_filename_stem(filename_stem)
     dest_dir.mkdir(parents=True, exist_ok=True)
     request = Request(
         media_url,
@@ -55,6 +81,17 @@ def stream_download_url(
             content_length = _parse_content_length(
                 response.headers.get("Content-Length")
             )
+
+
+
+
+            if redirect_validator is not None:
+                try:
+                    redirect_validator(response.geturl())
+                except Exception as exc:
+                    raise MediaDownloadError(
+                        f"Final media host rejected: {exc}"
+                    ) from exc
 
             header = response.read(MIN_HEADER_BYTES)
             if len(header) < MIN_HEADER_BYTES:
@@ -71,7 +108,7 @@ def stream_download_url(
                 raise MediaDownloadError(validation.reason or "Validation failed")
 
             ext = extension_for_mime(validation.detected_mime)
-            dest_path = dest_dir.joinpath(f"{filename_stem}{ext}")
+            dest_path = _dest_path_within(dest_dir, stem, ext)
             hasher = hashlib.sha256()
             total = 0
 

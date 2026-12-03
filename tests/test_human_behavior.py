@@ -19,8 +19,8 @@ from modules.scraper.human_behavior import (
 FEED_URL = "https://jbzd.com.pl/obr/humor"
 POST_URL = "https://jbzd.com.pl/post/4500696"
 
-# Zero-length pauses keep the suite fast; the pacing logic is still exercised
-# because every bound is asserted explicitly.
+
+
 BASE_CONFIG = BrowserConfig(
     headed=False,
     page_load_timeout_sec=60,
@@ -40,7 +40,6 @@ BASE_CONFIG = BrowserConfig(
 )
 
 class FakeDriver:
-    """Minimal WebDriver stand-in recording what the human-behavior layer did."""
 
     def __init__(self, links=(), fail_on=()):
         self.current_url = FEED_URL
@@ -255,8 +254,8 @@ class PeekPostPageTests(unittest.TestCase):
             peek_post_page(driver, POST_URL, FEED_URL, config=BASE_CONFIG)
 
         self.assertTrue(driver.scrolled)
-        # driver.back() succeeded, so _restore_feed finds the feed already open
-        # and does not reload it.
+
+
         self.assertEqual(driver.visited, [POST_URL])
         self.assertEqual(driver.current_url, FEED_URL)
 

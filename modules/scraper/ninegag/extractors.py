@@ -14,8 +14,8 @@ from modules.scraper.ninegag import selectors as S
 
 logger = logging.getLogger(__name__)
 
-# How many times to retry extraction when the live feed re-renders and
-# invalidates elements mid-read (StaleElementReferenceException).
+
+
 MAX_STALE_RETRIES = 3
 
 if TYPE_CHECKING:
@@ -217,10 +217,10 @@ def extract_post(
             outer_html=outer_html,
         )
     except StaleElementReferenceException:
-        # The live feed can re-render while we read an element and invalidate
-        # it. Retry a bounded number of times with a human-like pause in
-        # between; give up (return None) instead of recursing forever if the
-        # post keeps going stale.
+
+
+
+
         if _stale_attempts + 1 >= MAX_STALE_RETRIES:
             logger.warning(
                 "Giving up on post %s after %d stale-element retries",

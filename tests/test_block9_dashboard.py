@@ -214,7 +214,7 @@ class DataLayerTests(_DashboardDbTestCase):
         assert meme is not None
         self.assertEqual(data.media_candidates(meme), [])
 
-    # --- PRD Component F: duplicate queue, pending reviews, alerts ---
+
 
     def test_overview_counts_pending_reviews_and_duplicate_queue(self) -> None:
         import dashboard.data as data
@@ -362,7 +362,7 @@ class ActivityLogTests(unittest.TestCase):
         from dashboard.activity_log import record, tail
 
         record("dashboard started", source="dashboard")
-        # Simulate a CLI process appending straight to the file.
+
         self._append_foreign_line("2026-01-01T00:00:00+00:00 | ERROR | cli | ocr crashed")
 
         messages = [e["message"] for e in tail(limit=10)["entries"]]
@@ -373,7 +373,7 @@ class ActivityLogTests(unittest.TestCase):
         from dashboard.activity_log import tail
 
         self._append_foreign_line("no separators here at all")
-        # A half-written line (crash / concurrent write) must not be shown yet.
+
         with self.log_path.open("a", encoding="utf-8") as fh:
             fh.write("2026-01-01T00:00:00+00:00 | ERROR | cli | mid")
 
@@ -528,7 +528,7 @@ class FlaskAppTests(_DashboardDbTestCase):
         resp = self._client().delete("/api/memes/does-not-exist")
         self.assertEqual(resp.status_code, 404)
 
-    # --- PRD Component F: alerts, pending reviews, actionable duplicate queue ---
+
 
     def test_index_surfaces_pending_reviews_and_duplicate_queue(self) -> None:
         self._add_meme("dup-variant", duplicate_status="variant")
@@ -616,7 +616,7 @@ class FlaskAppTests(_DashboardDbTestCase):
         body = client.get("/").get_data(as_text=True)
         self.assertIn("All clear", body)
 
-    # --- Activity log tab (what ran, and in which order) ---
+
 
     def test_index_renders_activity_log_tab_hidden_by_default(self) -> None:
         self._add_meme("m-log")
@@ -698,8 +698,8 @@ class FlaskAppTests(_DashboardDbTestCase):
         record("click-through event", source="cli")
         html = self._client().get("/").get_data(as_text=True)
 
-        # Always-visible button in the top bar, plus the jump button on the
-        # Overview "Recent activity" card and the log tab itself.
+
+
         self.assertIn('class="log-link" id="topbar-log-link"', html)
         self.assertIn("toggleLog()", html)
         self.assertIn('onclick="switchTab(\'panel-log\')">Open full log</button>', html)
@@ -709,12 +709,12 @@ class FlaskAppTests(_DashboardDbTestCase):
         self._add_meme("m-actiontab")
         html = self._client().get("/").get_data(as_text=True)
 
-        # The Actions card must not jump to the log tab any more ...
+
         actions = html[html.index('<section class="card actions-card"'):html.index("</section>", html.index('<section class="card actions-card"'))]
         self.assertNotIn("switchTab", actions)
 
-        # ... and neither does the shared runJob() handler: it only starts
-        # polling so the "Recent activity" card stays live.
+
+
         start = html.index("async function runJob(action)")
         end = html.index("}\n", start)
         body = html[start:end]
@@ -758,7 +758,7 @@ class FlaskAppTests(_DashboardDbTestCase):
         )
         css = css_path.read_text(encoding="utf-8")
 
-        # 62vh -> 124vh: clicking into the log shows a much longer window.
+
         self.assertIn(".log-scroll { height: 124vh; max-height: 124vh;", css)
         self.assertNotIn("62vh", css)
 

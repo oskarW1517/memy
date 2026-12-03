@@ -27,8 +27,8 @@ class Database:
 
         self._connection = sqlite3.connect(str(self.db_path))
         self._connection.row_factory = sqlite3.Row
-        # WAL + busy timeout so parallel scrapers (separate threads/processes)
-        # can share the database file without "database is locked" errors.
+
+
         self._connection.execute("PRAGMA journal_mode=WAL")
         self._connection.execute("PRAGMA busy_timeout=15000")
         self._connection.execute("PRAGMA foreign_keys = ON")

@@ -28,7 +28,6 @@ def random_sleep(
     min_sec: float | None = None,
     max_sec: float | None = None,
 ) -> float:
-    """Sleep for a random pause drawn from the configured human cadence."""
     cfg = config or load_browser_config()
     low = min_sec if min_sec is not None else cfg.sleep_min_sec
     high = max_sec if max_sec is not None else cfg.sleep_max_sec
@@ -37,7 +36,6 @@ def random_sleep(
     return duration
 
 def idle_pause(config: BrowserConfig | None = None) -> float:
-    """Long, reading-like pause: the browser just sits on the page."""
     cfg = config or load_browser_config()
     duration = random.uniform(cfg.idle_pause_min_sec, cfg.idle_pause_max_sec)
     time.sleep(duration)
@@ -50,7 +48,6 @@ def smooth_scroll(
     steps: int | None = None,
     config: BrowserConfig | None = None,
 ) -> None:
-    """Scroll the page in small human-sized jumps instead of one big move."""
     cfg = config or load_browser_config()
     step_count = steps if steps else random.randint(3, 8)
     sign = 1 if direction == "down" else -1
@@ -69,11 +66,6 @@ def read_comments(
     rounds: int | None = None,
     config: BrowserConfig | None = None,
 ) -> None:
-    """Scroll down the current page in human-like steps, as if reading.
-
-    Used on post pages to simulate a person reading the content and then
-    scrolling through the comment section. Best-effort: never raises.
-    """
     cfg = config or load_browser_config()
     step_count = rounds if rounds else random.randint(2, 4)
     try:
@@ -92,7 +84,6 @@ def read_comments(
         logger.debug("read_comments interrupted: %s", exc)
 
 def _random_card_link(driver: WebDriver, card_link_selectors: tuple[str, ...]):
-    """Find one clickable post card on the current feed page."""
     for css in card_link_selectors:
         try:
             links = driver.find_elements(By.CSS_SELECTOR, css)
@@ -106,10 +97,6 @@ def _random_card_link(driver: WebDriver, card_link_selectors: tuple[str, ...]):
 def _restore_feed(
     driver: WebDriver, feed_url: str, config: BrowserConfig | None
 ) -> bool:
-    """Make sure the driver is back on the feed page.
-
-    Returns True when the feed page is loaded (or already open).
-    """
     cfg = config or load_browser_config()
     try:
         current = (driver.current_url or "").split("?")[0]
@@ -132,15 +119,6 @@ def warmup_browse(
     card_link_selectors: tuple[str, ...],
     config: BrowserConfig | None = None,
 ) -> WarmupReport:
-    """Casually browse the site before collecting anything.
-
-    Performs a random number of human-like actions on the feed page:
-    smooth scrolling up/down and occasionally opening a random post,
-    "reading" it (including its comments), then going back to the feed.
-
-    Everything is best-effort - any failure is recorded in the report but
-    never propagated, so warmup can break nothing downstream.
-    """
     cfg = config or load_browser_config()
     report = WarmupReport()
     action_count = random.randint(cfg.warmup_min_actions, cfg.warmup_max_actions)
@@ -198,12 +176,6 @@ def peek_post_page(
     *,
     config: BrowserConfig | None = None,
 ) -> bool:
-    """Open a single post page, glance at its comments, and return to the feed.
-
-    Used during collection with low probability so the browsing pattern does
-    not look like a pure harvesting loop. Best-effort; returns True when the
-    driver is left on the feed page again.
-    """
     cfg = config or load_browser_config()
     try:
         driver.get(post_url)

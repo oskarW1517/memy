@@ -34,8 +34,8 @@ CREATE TABLE meme_pipeline_state (
 );
 """
 
-# Polish spelled with diacritics (\u017c = Ł, \u00f3 = ó, \u0102 = Đ, \u0107 = Đ)
-# plus ASCII-only Polish words, so the file stays readable in any encoding.
+
+
 POLISH_DIACRITIC = "Pr\u017czyby\u00f3 pol\u0102\u0107 \u017czyszli \u00d3\u00f3"
 POLISH_PLAIN = (
     "zabawne ciekawostki trudko szyszljaskowo boryanszky demitya zaprzewski"
@@ -85,7 +85,7 @@ def _seed(
 
 class EstimateLanguageTests(unittest.TestCase):
     def setUp(self) -> None:
-        # langdetect samples sentences; a fixed seed makes estimates stable.
+
         DetectorFactory.seed = 0
 
     def test_empty_text_returns_none(self) -> None:

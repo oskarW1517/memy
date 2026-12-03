@@ -190,8 +190,8 @@ class Block4JebzdzidyRunIsolationTests(unittest.TestCase):
             repo_cls.return_value.exists_by_platform_post.return_value = False
             result = scraper.run(context, target)
 
-        # The first post raised; the run must have continued and collected the
-        # second one instead of aborting with everything uncommitted.
+
+
         self.assertEqual(result.collected, 1)
         self.assertEqual(result.failed, 1)
         self.assertEqual(process.call_count, 2)

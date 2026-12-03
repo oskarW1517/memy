@@ -11,7 +11,6 @@ from typing import Callable
 from dashboard.activity_log import record
 
 class _LineRecorder:
-    """Captures job output for /api/jobs and streams each line to the activity log."""
 
     def __init__(self, source: str) -> None:
         self._source = source

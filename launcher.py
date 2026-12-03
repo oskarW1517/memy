@@ -15,7 +15,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version="meme-engine 0.9.0-block9",
+        version="meme-engine 0.10.0-block10",
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -243,6 +243,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=5000,
         help="Port to listen on (default: 5000). Loopback only.",
     )
+    dashboard.add_argument(
+        "--debug",
+        action="store_true",
+        help=(
+            "Enable the Werkzeug debugger. It executes code on request, so it "
+            "is off unless asked for explicitly."
+        ),
+    )
 
     return parser
 
@@ -287,6 +295,19 @@ def cmd_status() -> int:
         nsfw = conn.execute(
             "SELECT COUNT(*) AS c FROM memes WHERE nsfw_flag = 1"
         ).fetchone()["c"]
+        content_decisions = conn.execute(
+            "SELECT COUNT(*) AS c FROM memes WHERE content_flags IS NOT NULL"
+        ).fetchone()["c"]
+        flag_totals = {
+            flag: 0
+            for flag in ("nsfw", "racist", "antisemitism", "anime", "furry")
+        }
+        for row in conn.execute(
+            "SELECT content_flags FROM memes WHERE content_flags IS NOT NULL"
+        ):
+            for flag in _parse_flags(row["content_flags"]):
+                if flag in flag_totals:
+                    flag_totals[flag] += 1
     finally:
         db.close()
 
@@ -311,21 +332,36 @@ def cmd_status() -> int:
         f"\nReview queue (python launcher.py review): {dupes.get('needs_review', 0)}"
     )
     print(f"Collections: {collections}")
-    print(f"NSFW flagged: {nsfw}")
+    print(f"Content decisions: {content_decisions} meme(s) classified")
+    flagged = ", ".join(
+        f"{flag}={count}" for flag, count in flag_totals.items() if count
+    )
+    print(f"  flags raised: {flagged or 'none'}")
+    print(f"NSFW human overrides (nsfw_flag = 1): {nsfw}")
     return 0
 
-def cmd_dashboard(port: int) -> int:
+def cmd_dashboard(port: int, debug: bool = False) -> int:
     from dashboard.activity_log import activity_log, record
-    from dashboard.app import create_app
+    from dashboard.app import create_app, dashboard_debug_enabled
 
     app = create_app()
     url = f"http://127.0.0.1:{port}"
-    print(f"Meme Engine dashboard (read-only): {url}")
+    print(f"Meme Engine dashboard (local UI): {url}")
+    print(
+        "Most tabs are read-only; the Actions buttons and the duplicate-status/"
+        "delete endpoints do write to the database."
+    )
     print(f"Activity log: {url}/log (or click 'Activity log' in the top bar)")
     print("Local-first, loopback only. Press Ctrl+C to stop.")
     record(f"dashboard started on {url}", source="dashboard")
     print(f"Log file: {activity_log.tail(limit=0)['path']}")
-    app.run(host="127.0.0.1", port=port, debug=False)
+    debug = bool(debug or dashboard_debug_enabled())
+    if debug:
+        print(
+            "WARNING: Werkzeug debugger enabled — any process that can reach "
+            f"{url} can execute code on this machine."
+        )
+    app.run(host="127.0.0.1", port=port, debug=debug)
     return 0
 
 _PLATFORM_DEFAULT_MODES = {"9gag": "authenticated", "jebzdzidy": "anonymous"}
@@ -338,7 +374,6 @@ def _run_platform_scrape(
     feed_mode: str | None = None,
     interactive: bool = True,
 ) -> int:
-    """Run one platform scrape. Shared by single-platform and `scrape all`."""
     from dataclasses import replace
 
     from modules.browser_manager.session_mode import BrowserSessionMode
@@ -416,13 +451,6 @@ def cmd_scrape_ninegag(
     )
 
 def cmd_scrape_all(interactive: bool = False) -> int:
-    """Scrape every enabled target.
-
-    Runs platforms in parallel when they use distinct Chrome personas; falls
-    back to sequential execution when targets share a persona (Chrome profile
-    lock). Parallel mode is non-interactive by default because two headed
-    browsers would interleave stdin prompts.
-    """
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from modules.scraper.scrape_config import load_scrape_targets, plan_scrape_batches
@@ -456,7 +484,7 @@ def cmd_scrape_all(interactive: bool = False) -> int:
                     platform = futures[future]
                     try:
                         code = future.result()
-                    except Exception as exc:  # noqa: BLE001 - report and continue
+                    except Exception as exc:
                         print(f"[{platform}] FAILED: {exc}")
                         code = 1
                     if code != 0:
@@ -894,6 +922,17 @@ def cmd_review(platform: str | None = None) -> int:
         db.close()
     return 0
 
+def _parse_flags(raw: object) -> list[str]:
+    import json
+
+    if not raw:
+        return []
+    try:
+        value = json.loads(str(raw))
+    except (TypeError, ValueError):
+        return []
+    return [str(item) for item in value] if isinstance(value, list) else []
+
 def _shorten(text: str | None, limit: int = 60) -> str:
     text = (text or "").replace("\n", " ").strip()
     if len(text) <= limit:
@@ -1022,7 +1061,7 @@ def _dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         return cmd_rank(args.platform)
 
     if args.command == "dashboard":
-        return cmd_dashboard(args.port)
+        return cmd_dashboard(args.port, debug=args.debug)
 
     if args.command == "db":
         if args.db_command == "init":
@@ -1066,7 +1105,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from dashboard.activity_log import install_logging_handler, record
 
-    # One ordered history for CLI + dashboard runs (shown in the dashboard log tab).
+
     install_logging_handler()
     record(f"'{args.command}' started", source="cli")
     code = _dispatch(parser, args)

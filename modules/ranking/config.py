@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -85,6 +85,20 @@ def load_ranking_config(
     )
 
     weights = RankingWeights()
+    weights_data = rules_data.get("weights") or {}
+    if weights_data:
+        unknown = set(weights_data) - {
+            f for f in RankingWeights.__dataclass_fields__
+        }
+        if unknown:
+            raise ValueError(
+                "Unknown ranking weight key(s) in "
+                f"{config_path}: {', '.join(sorted(unknown))}"
+            )
+        weights = replace(
+            weights,
+            **{key: float(value) for key, value in weights_data.items()},
+        )
     weights.validate()
 
     profiles: Dict[str, LanguageProfile] = {}

@@ -1,15 +1,3 @@
-"""Activity log for the dashboard (Block 9 UI).
-
-One append-only text file (`data/logs/engine.log`) is the single source of truth, so
-runs started from the CLI and runs started from the dashboard share one ordered
-history. Line format:
-
-    <iso-utc-timestamp> | <LEVEL> | <source> | <message>
-
-The reader keeps an in-memory ring buffer and re-reads whatever bytes appeared
-since the last poll, which is how another process (e.g. `python launcher.py
-ocr`) shows up in the dashboard log tab without a restart.
-"""
 
 from __future__ import annotations
 
@@ -65,7 +53,7 @@ class ActivityLog:
             return
         size = path.stat().st_size
         if size < self._offset:
-            # Truncated or rotated: re-read from the beginning.
+
             self._entries = []
             self._count = 0
             self._first_index = 0
@@ -89,7 +77,7 @@ class ActivityLog:
         if data.endswith(b"\n"):
             usable = chunks[:-1]
         else:
-            # A half-written line (crash / concurrent write) must stay unseen.
+
             usable = chunks[:-1]
         if not usable:
             return
@@ -211,19 +199,17 @@ def _is_ignored(name: str) -> bool:
     return False
 
 class _BridgeHandler(logging.Handler):
-    """Mirror stdlib log records into the same file so CLI and dashboard share one history."""
 
     def emit(self, record_obj: logging.LogRecord) -> None:
         if _is_ignored(record_obj.name):
             return
         try:
             message = self.format(record_obj)
-        except Exception:  # pragma: no cover - formatting must never raise
+        except Exception:
             return
         record(message, level=_level_name(record_obj.levelno), source=record_obj.name)
 
 def install_logging_handler(*, level: int = logging.INFO) -> logging.Handler:
-    """Attach the bridge handler to the root logger (safe to call more than once)."""
     root = logging.getLogger()
     for handler in root.handlers:
         if isinstance(handler, _BridgeHandler):

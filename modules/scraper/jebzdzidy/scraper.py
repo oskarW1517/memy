@@ -99,8 +99,8 @@ class JebzdzidyScraper(BasePlatformScraper):
                             browser_cfg=browser_cfg,
                         )
                     except Exception:
-                        # One bad post must not abort the whole run and lose
-                        # everything collected so far.
+
+
                         logger.exception("Failed to process JBZD post %s", ref.post_id)
                         result.failed += 1
                         continue
@@ -159,11 +159,11 @@ class JebzdzidyScraper(BasePlatformScraper):
         observability.two_stage_extraction = True
         observability.extraction_stage = "post_page"
 
-        # Human-like behavior: while we are on the post page anyway, sometimes
-        # scroll through the comments like a person reading them.
+
+
         hook = None
         if random.random() < browser_cfg.comment_peek_chance:
-            hook = lambda drv: read_comments(drv)  # noqa: E731
+            hook = lambda drv: read_comments(drv)
 
         extracted = extract_post_page(driver, ref, post_visit_hook=hook)
         if extracted is None:

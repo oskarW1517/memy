@@ -49,11 +49,6 @@ def _text_contains_markers(text: str, markers: tuple[str, ...]) -> bool:
 
 
 def _extract_author(driver: WebDriver) -> str | None:
-    """Best-effort author extraction.
-
-    jbzd.com.pl markup changes often; try dedicated selectors first, then
-    generic meta tags and JSON-LD which are more stable across redesigns.
-    """
     author = _first_text(driver, S.POST_AUTHOR_SELECTORS)
     if author:
         return author
@@ -156,13 +151,6 @@ def extract_post_page(
     *,
     post_visit_hook=None,
 ) -> PostPageExtraction | None:
-    """Extract data from a post page.
-
-    ``post_visit_hook`` is an optional callable invoked while the driver is
-    still on the post page (after extraction). Used for human-like behavior
-    such as scrolling through comments before leaving the page. Hook errors
-    are swallowed so they can never break extraction.
-    """
     if not ref.permalink:
         return None
 
@@ -232,7 +220,7 @@ def extract_post_page(
         if post_visit_hook is not None:
             try:
                 post_visit_hook(driver)
-            except Exception:  # noqa: BLE001 - human behavior must never break extraction
+            except Exception:
                 pass
 
         canonical = driver.current_url

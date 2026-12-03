@@ -3,6 +3,14 @@
     "max_candidates": 3,
     "exclude_duplicate_status": ["exact_duplicate", "variant"],
     "min_quality_score": 0.0,
-    "notes": "Ranking engine foundation — Block 10"
+    "notes": "Ranking engine foundation — Block 10",
+    "weights": {
+      "engagement": 0.25,
+      "freshness": 0.15,
+      "language_match": 0.20,
+      "uniqueness": 0.20,
+      "ocr_richness": 0.10,
+      "platform_diversity": 0.10
+    }
   }
 }

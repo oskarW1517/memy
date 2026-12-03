@@ -94,8 +94,8 @@ class NineGagScraper(BasePlatformScraper):
                             connection=db.connection,
                         )
                     except Exception:
-                        # One bad post must not abort the whole run and lose
-                        # everything collected so far.
+
+
                         logger.exception("Failed to process 9gag post %s", post_id)
                         result.failed += 1
                         continue
@@ -103,10 +103,10 @@ class NineGagScraper(BasePlatformScraper):
                     if processed:
                         result.collected += 1
                         result.post_ids.append(post_id)
-                        # Human-like behavior: sometimes a person opens the post
-                        # they just saw, glances at the comments, then goes back.
-                        # Half as often as jebzdzidy's comment reading; setting
-                        # comment_peek_chance to 0 disables it entirely.
+
+
+
+
                         if random.random() < browser_cfg.comment_peek_chance / 2:
                             peek_post_page(
                                 driver,

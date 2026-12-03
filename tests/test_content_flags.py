@@ -81,7 +81,7 @@ class ClassifyContentTests(unittest.TestCase):
         self.assertIn("racist", flags)
 
     def test_antisemitism_flag(self) -> None:
-        # Patterns are Polish: "antysemityzm" / "nazistka".
+
         flags, _ = classify_content("antysemityzm nad nazistka")
         self.assertIn("antisemitism", flags)
 

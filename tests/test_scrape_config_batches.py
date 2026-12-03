@@ -67,7 +67,7 @@ class PlanScrapeBatchesTests(unittest.TestCase):
 
         batches = plan_scrape_batches(targets)
 
-        # persona-1 appears 3 times, so at least 3 batches are required.
+
         self.assertEqual(len(batches), 3)
         for batch in batches:
             personas = [t.persona_id for t in batch]

@@ -71,7 +71,7 @@ class DetectLanguageTests(unittest.TestCase):
         self.assertIsNone(detect_language("   "))
 
     def test_short_or_unsupported_text_returns_none(self) -> None:
-        # "LOL" is detected as French (unsupported); we must not guess English.
+
         self.assertIsNone(detect_language("LOL"))
 
     def test_supported_languages_constant(self) -> None:

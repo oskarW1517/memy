@@ -131,7 +131,6 @@ class Block3NineGagMediaResolverTests(unittest.TestCase):
         self.assertEqual(resolved.preferred_download_url, url)
 
 class Block3NineGagStaleRetryTests(unittest.TestCase):
-    """Regression tests for bounded StaleElementReferenceException retries."""
 
     def test_gives_up_after_bounded_retries(self) -> None:
         from modules.scraper.ninegag import extractors
@@ -145,9 +144,9 @@ class Block3NineGagStaleRetryTests(unittest.TestCase):
             result = extractors.extract_post(MagicMock(), "abc123")
 
         self.assertIsNone(result)
-        # One human-like pause per retry; the final attempt gives up without
-        # sleeping. The key regression guard is that this returns at all
-        # instead of recursing forever on a perpetually stale feed.
+
+
+
         self.assertEqual(sleep.call_count, extractors.MAX_STALE_RETRIES - 1)
 
     def test_recovers_after_single_stale_read(self) -> None:
@@ -163,8 +162,8 @@ class Block3NineGagStaleRetryTests(unittest.TestCase):
         fallback.get_attribute.return_value = ""
 
         element = MagicMock()
-        # First read hits a feed re-render (stale); the retry reads fine and
-        # completes extraction normally.
+
+
         element.find_element.side_effect = [
             StaleElementReferenceException("stale"),
         ] + [fallback] * 100
@@ -225,7 +224,7 @@ class Block3NineGagRunIsolationTests(unittest.TestCase):
             repo_cls.return_value.exists_by_platform_post.return_value = False
             result = scraper.run(context, target)
 
-        # The first post raised; the run must have continued and collected p2.
+
         self.assertEqual(result.collected, 1)
         self.assertEqual(result.failed, 1)
         self.assertEqual(process.call_count, 2)

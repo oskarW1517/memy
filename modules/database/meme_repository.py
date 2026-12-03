@@ -185,7 +185,6 @@ class MemeRepository:
     def set_content_flags(
         self, meme_id: str, flags: list[str] | tuple[str, ...]
     ) -> None:
-        """Store content flags as JSON and keep nsfw_flag in sync."""
         flag_list = [str(f) for f in (flags or ())]
         nsfw_flag = 1 if "nsfw" in flag_list else 0
         self._conn.execute(
