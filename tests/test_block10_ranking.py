@@ -27,6 +27,7 @@ CREATE TABLE memes (
     download_timestamp TEXT,
     ocr_text TEXT,
     nsfw_flag INTEGER,
+    content_flags TEXT,
     upload_status TEXT
 )
 """

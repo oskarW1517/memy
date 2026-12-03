@@ -1,21 +1,25 @@
 from __future__ import annotations
 
 import logging
+import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from modules.browser_manager.config import load_browser_config
 from modules.database.connection import Database
 from modules.database.meme_repository import MemeRepository
 from modules.scraper.base import BasePlatformScraper
 from modules.scraper.consent import default_consent_handler, ensure_consent_clear, prompt_human_resume
 from modules.scraper.consent.handler import ConsentOutcome
 from modules.scraper.context import ScrapeContext
+from modules.scraper.human_behavior import read_comments, warmup_browse
 from modules.scraper.media.stream_downloader import MediaDownloadError
 from modules.scraper.observability import ScrapeObservabilityNotes
 from modules.scraper.extraction.two_stage import FeedPostRef
 from modules.scraper.jebzdzidy import feed, normalizers
 from modules.scraper.jebzdzidy.downloader import download_post_media
 from modules.scraper.jebzdzidy.extractors import extract_post_page, feed_url_for_mode
+from modules.scraper.jebzdzidy.selectors import FEED_POST_LINK_SELECTORS
 from modules.scraper.persistence import save_source_to_database
 from modules.scraper.scrape_config import ScrapeTarget
 from modules.scraper.snapshots import write_scrape_snapshot
@@ -65,9 +69,15 @@ class JebzdzidyScraper(BasePlatformScraper):
             )
 
             feed_url = feed_url_for_mode(target.mode)
+            browser_cfg = load_browser_config()
 
             with self.with_browser(context) as driver:
                 self._open_feed(driver, feed_url, interactive=context.interactive)
+                warmup_browse(
+                    driver,
+                    feed_url,
+                    card_link_selectors=FEED_POST_LINK_SELECTORS,
+                )
 
                 iterator = feed.JebzdzidyFeedIterator(
                     driver,
@@ -80,12 +90,21 @@ class JebzdzidyScraper(BasePlatformScraper):
                         result.skipped_existing += 1
                         continue
 
-                    outcome = self._process_post(
-                        driver,
-                        ref,
-                        scrape_mode=target.mode,
-                        connection=db.connection,
-                    )
+                    try:
+                        outcome = self._process_post(
+                            driver,
+                            ref,
+                            scrape_mode=target.mode,
+                            connection=db.connection,
+                            browser_cfg=browser_cfg,
+                        )
+                    except Exception:
+                        # One bad post must not abort the whole run and lose
+                        # everything collected so far.
+                        logger.exception("Failed to process JBZD post %s", ref.post_id)
+                        result.failed += 1
+                        continue
+
                     if outcome == "collected":
                         result.collected += 1
                         result.post_ids.append(ref.post_id)
@@ -134,12 +153,19 @@ class JebzdzidyScraper(BasePlatformScraper):
         *,
         scrape_mode: str,
         connection,
+        browser_cfg,
     ) -> str:
         observability = ScrapeObservabilityNotes(platform=self.platform)
         observability.two_stage_extraction = True
         observability.extraction_stage = "post_page"
 
-        extracted = extract_post_page(driver, ref)
+        # Human-like behavior: while we are on the post page anyway, sometimes
+        # scroll through the comments like a person reading them.
+        hook = None
+        if random.random() < browser_cfg.comment_peek_chance:
+            hook = lambda drv: read_comments(drv)  # noqa: E731
+
+        extracted = extract_post_page(driver, ref, post_visit_hook=hook)
         if extracted is None:
             observability.mark_fallback("post page extraction returned None")
             return "failed"

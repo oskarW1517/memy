@@ -26,7 +26,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-.wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
 
 /* Grid children must not blow out the centered wrap (table min-content). */
 main.wrap > *, .grid-2 > * { min-width: 0; }
@@ -83,6 +83,16 @@ table.kv td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
 .pill-variant { color: var(--warn); border-color: rgba(210, 153, 34, 0.4); }
 .pill-needs_review { color: #d2a6ff; border-color: rgba(178, 120, 255, 0.4); }
 .pill-nsfw { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
+.pill-racist { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
+.pill-antisemitism { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
+.pill-anime { color: #d2a6ff; border-color: rgba(178, 120, 255, 0.4); }
+.pill-furry { color: var(--warn); border-color: rgba(210, 153, 34, 0.4); }
+.pill-lang { color: var(--accent); border-color: rgba(76, 154, 255, 0.4); }
+.flags-cell .pill { margin-right: 4px; }
+
+/* ---------- Ranking preview thumbnails ---------- */
+.rank-preview a { display: block; width: 96px; height: 64px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-2); }
+.rank-preview img, .rank-preview video { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* ---------- Memes table ---------- */
 .table-scroll { overflow-x: auto; }
@@ -131,11 +141,15 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 .btn-danger { background: #e2483d; border-color: #e2483d; }
 .btn-sm { padding: 3px 9px; font-size: 0.78rem; border-radius: 6px; margin-left: 6px; }
 
-.job-log {
-  background: #10141c; color: #bfe3bf; border: 1px solid var(--border); border-radius: 8px;
-  padding: 12px 14px; font-family: Consolas, monospace; font-size: 0.75rem;
-  max-height: 300px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
-}
+/* ---------- Alert + queue tables (PRD alerts / pending reviews / duplicate queue) ---------- */
+table.queue { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+table.queue th, table.queue td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.queue thead th { color: var(--muted); font-weight: 600; }
+.reason { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.all-clear { margin: 0; color: var(--ok); }
+.pill-review { color: #d2a6ff; border-color: rgba(178, 120, 255, 0.4); }
+.pill-retry { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
+.pill-stuck { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
 
 .row-actions { white-space: nowrap; }
 .row-actions select {
@@ -144,3 +158,48 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 }
 
 .refresh-btn { margin-top: 10px; }
+
+/* ---------- View tabs (Overview / Activity log) ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tab {
+  appearance: none; cursor: pointer; font: inherit; font-weight: 600;
+  padding: 7px 14px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+}
+.tab:hover { color: var(--text); border-color: var(--accent); }
+.tab.tab-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tab-panel { display: grid; gap: 18px; }
+.tab-panel[hidden] { display: none; }
+
+/* ---------- Activity log table ---------- */
+.log-path { margin: -10px 0 12px; font-size: 0.78rem; word-break: break-all; }
+.log-empty { margin: 0 0 12px; }
+/* The log window is deliberately tall (double the previous cap) so a single
+   click shows a long stretch of history; the sticky header + auto-scroll
+   keep the newest events in reach as the page scrolls. */
+.log-scroll { height: 124vh; max-height: 124vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: #10141c; }
+table.log { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 0.8rem; }
+table.log th, table.log td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.log thead th { position: sticky; top: 0; background: #10141c; color: var(--muted); font-weight: 600; }
+.log-ts { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log-src { color: var(--muted); white-space: nowrap; }
+.log-msg { white-space: pre-wrap; word-break: break-word; }
+table.log tbody tr:hover { background: var(--panel-2); }
+.pill-lvl-debug { color: var(--muted); }
+.pill-lvl-info { color: var(--accent); border-color: rgba(76, 154, 255, 0.4); }
+.pill-lvl-warn { color: var(--warn); border-color: rgba(210, 153, 34, 0.4); }
+.pill-lvl-error { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
+
+/* ---------- Log access from the top bar + live preview on the Overview tab ---------- */
+.topbar-inner { flex-wrap: wrap; }
+.log-link {
+  appearance: none; cursor: pointer; font: inherit; font-weight: 600;
+  padding: 6px 13px; border-radius: 999px; margin-left: auto;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+}
+.log-link:hover { background: var(--accent); color: #fff; }
+.log-preview-scroll {
+  max-height: 34vh; overflow-y: auto; overflow-x: auto;
+  border: 1px solid var(--border); border-radius: 8px; background: #10141c;
+}
+.recent-card h2 { margin-bottom: 6px; }

@@ -46,6 +46,8 @@ POST_TITLE_SELECTORS: tuple[str, ...] = ("h1", "h2", ".post-title")
 POST_AUTHOR_SELECTORS: tuple[str, ...] = (
     ".article-info a[href*='/uzytkownik/']",
     ".article-info a[href*='/profil/']",
+    "a[href*='uzytkownik']",
+    "[class*='author'] a",
 )
 POST_TIME_SELECTORS: tuple[str, ...] = (
     "span.article-time[data-date]",

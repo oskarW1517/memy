@@ -13,8 +13,8 @@
       "enabled": true,
       "mode": "top_weekly",
       "limit": 10,
-      "persona_id": "persona-1",
-      "notes": "Scrape top 10 weekly memes; skip already-downloaded posts"
+      "persona_id": "persona-2",
+      "notes": "Scrape top 10 weekly memes; skip already-downloaded posts. Uses persona-2 so it can run in parallel with 9gag (separate Chrome profile)."
     }
   ]
 }

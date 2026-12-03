@@ -47,6 +47,9 @@ def select_upload_candidates(
         FROM memes
         WHERE upload_status IS NULL
         AND (nsfw_flag IS NULL OR nsfw_flag = 0)
+        AND (content_flags IS NULL
+             OR (content_flags NOT LIKE '%"racist%"'
+                 AND content_flags NOT LIKE '%"antisemitism%"'))
         AND duplicate_status NOT IN ({})
     """.format(",".join(["?"] * len(rules.exclude_duplicate_status)))
     params: list = list(rules.exclude_duplicate_status)

@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from selenium.common.exceptions import StaleElementReferenceException
+
 from modules.scraper.metadata.source_schema import SourceMetadata
 from modules.scraper.ninegag.extractors import RawPostData
 from modules.scraper.ninegag.feed import NineGagFeedIterator
@@ -127,6 +129,107 @@ class Block3NineGagMediaResolverTests(unittest.TestCase):
         url = "https://video-9gag-fun.9cache.com/video/abc123.mp4"
         resolved = self._resolve(url, post_id="abc123")
         self.assertEqual(resolved.preferred_download_url, url)
+
+class Block3NineGagStaleRetryTests(unittest.TestCase):
+    """Regression tests for bounded StaleElementReferenceException retries."""
+
+    def test_gives_up_after_bounded_retries(self) -> None:
+        from modules.scraper.ninegag import extractors
+
+        element = MagicMock()
+        element.find_element.side_effect = StaleElementReferenceException("stale")
+
+        with patch.object(
+            extractors, "find_post_element", return_value=element
+        ), patch.object(extractors, "random_sleep") as sleep:
+            result = extractors.extract_post(MagicMock(), "abc123")
+
+        self.assertIsNone(result)
+        # One human-like pause per retry; the final attempt gives up without
+        # sleeping. The key regression guard is that this returns at all
+        # instead of recursing forever on a perpetually stale feed.
+        self.assertEqual(sleep.call_count, extractors.MAX_STALE_RETRIES - 1)
+
+    def test_recovers_after_single_stale_read(self) -> None:
+        from modules.scraper.ninegag import extractors
+
+        img = MagicMock()
+        img.text = ""
+        img.get_attribute.return_value = (
+            "https://img-9gag-fun.9cache.com/photo.jpg"
+        )
+        fallback = MagicMock()
+        fallback.text = ""
+        fallback.get_attribute.return_value = ""
+
+        element = MagicMock()
+        # First read hits a feed re-render (stale); the retry reads fine and
+        # completes extraction normally.
+        element.find_element.side_effect = [
+            StaleElementReferenceException("stale"),
+        ] + [fallback] * 100
+        element.find_elements.return_value = [img]
+
+        with patch.object(
+            extractors, "find_post_element", return_value=element
+        ), patch.object(extractors, "random_sleep") as sleep:
+            result = extractors.extract_post(MagicMock(), "abc123")
+
+        self.assertIsNotNone(result)
+        self.assertEqual(sleep.call_count, 1)
+        if result is not None:
+            self.assertEqual(
+                result.media_url,
+                "https://img-9gag-fun.9cache.com/photo.jpg",
+            )
+
+
+class Block3NineGagRunIsolationTests(unittest.TestCase):
+    def test_one_failing_post_does_not_abort_run(self) -> None:
+        from modules.browser_manager.session_mode import BrowserSessionMode
+        from modules.scraper.context import ScrapeContext
+        from modules.scraper.ninegag.scraper import NineGagScraper
+        from modules.scraper.scrape_config import ScrapeTarget
+
+        scraper = NineGagScraper(database=MagicMock())
+        context = ScrapeContext(
+            platform="9gag",
+            persona_id="persona-1",
+            mode=BrowserSessionMode.ANONYMOUS,
+            interactive=False,
+        )
+        target = ScrapeTarget(
+            platform="9gag",
+            enabled=True,
+            mode="trending",
+            limit=3,
+            persona_id="persona-1",
+        )
+
+        driver = MagicMock()
+        with patch.object(scraper, "with_browser") as wb, patch(
+            "modules.scraper.ninegag.scraper.MemeRepository"
+        ) as repo_cls, patch(
+            "modules.scraper.ninegag.scraper.warmup_browse"
+        ), patch(
+            "modules.scraper.ninegag.feed.NineGagFeedIterator",
+            return_value=iter(["p1", "p2"]),
+        ), patch.object(scraper, "_open_feed"), patch(
+            "modules.scraper.ninegag.scraper.peek_post_page"
+        ), patch.object(
+            scraper,
+            "_process_post",
+            side_effect=[RuntimeError("boom"), True],
+        ) as process:
+            wb.return_value.__enter__.return_value = driver
+            repo_cls.return_value.exists_by_platform_post.return_value = False
+            result = scraper.run(context, target)
+
+        # The first post raised; the run must have continued and collected p2.
+        self.assertEqual(result.collected, 1)
+        self.assertEqual(result.failed, 1)
+        self.assertEqual(process.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

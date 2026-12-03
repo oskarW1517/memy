@@ -15,6 +15,9 @@ class DerivedMetadata:
     nsfw_confidence: float | None = None
     nsfw_source: str | None = None
     nsfw_matched: list[str] | None = None
+    language_confidence: float | None = None
+    language_source: str | None = None
+    content_flags: list[str] | None = None
     embedding_id: str | None = None
     duplicate_status: str | None = None
 

@@ -35,3 +35,6 @@ def save_source_to_database(
     )
     repo.insert_meme(record)
     repo.set_pipeline_stage(source.meme_id, PipelineStage.SCRAPED)
+    # Commit per source so a crash mid-run never loses already-collected posts.
+    # Scrapers share one WAL-mode DB; these commits are cheap and safe.
+    connection.commit()

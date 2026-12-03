@@ -52,3 +52,15 @@ PLAN FOR BLOCK 04 — jebzdzidy scraper
 - Same source vs derived separation; still no OCR/embeddings inline
 
 Do NOT start Block 4 until Block 3 is confirmed.
+
+
+2026-12-02 — human-like browsing + parallel scraping
+-------------------------------------
+- NEW modules/scraper/human_behavior.py: warmup_browse (random scrolling, opens random posts, reads comments, goes back), read_comments, peek_post_page. All best-effort, never break the scrape loop.
+- Wired into both scrapers: warmup after feed open; jbzd post pages get a comment-reading hook inside extract_post_page (post_visit_hook param); 9gag occasionally peeks collected posts then returns to feed.
+- Slower pacing defaults in BrowserConfig (sleep 0.6-2.5s, idle 3-9s) + new env knobs: MEME_ENGINE_WARMUP_MIN_ACTIONS / WARMUP_MAX_ACTIONS / COMMENT_PEEK_CHANCE.
+- NEW launcher command: python launcher.py scrape all — runs enabled targets in parallel when personas differ (ThreadPoolExecutor), sequential fallback on persona conflict. plan_scrape_batches() in modules/scraper/scrape_config.py does the batching.
+- inputs/scrape_targets.json: jebzdzidy now uses persona-2 so both platforms can run at once (separate Chrome profiles). Persona-2 profile is fresh — optionally log in via: python launcher.py browser login persona-2 --url https://jbzd.com.pl
+- Database: PRAGMA journal_mode=WAL + busy_timeout=15000 for concurrent writes from parallel scrapers.
+- Tests: tests/test_human_behavior.py, tests/test_scrape_config_batches.py (full suite green: 168 passed).
+

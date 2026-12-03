@@ -5,7 +5,7 @@ import sqlite3
 from modules.database.config import DatabaseConfig
 from modules.database.vector_extension import VectorBackendKind, VectorExtensionInfo
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 DUPLICATE_STATUSES = (
     "unique",
@@ -234,6 +234,23 @@ def _migrate_to_v4(connection: sqlite3.Connection) -> None:
         """
     )
 
+def _migrate_to_v5(connection: sqlite3.Connection) -> None:
+    if not _table_has_column(connection, "memes", "content_flags"):
+        connection.execute("ALTER TABLE memes ADD COLUMN content_flags TEXT")
+
+    connection.execute(
+        """
+        INSERT INTO schema_migrations(version, applied_at)
+        VALUES (5, datetime('now'))
+        """
+    )
+    connection.execute(
+        """
+        INSERT INTO database_meta(key, value) VALUES ('schema_version', '5')
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """
+    )
+
 def _create_vec_table(
     connection: sqlite3.Connection,
     config: DatabaseConfig,
@@ -316,6 +333,9 @@ def apply_migrations(
 
     if current < 4:
         _migrate_to_v4(connection)
+
+    if current < 5:
+        _migrate_to_v5(connection)
 
     cursor = connection.execute(
         """

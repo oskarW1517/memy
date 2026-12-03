@@ -87,6 +87,12 @@ prints (pipeline funnel, duplicate breakdown, review queue, collections) **plus*
 the scraped memes themselves with a media preview. It never writes to the database
 or `inputs/`. Loopback only; stop with Ctrl+C.
 
+The log is part of the dashboard: click **Activity log** in the top bar (or
+**Open full log** on the Overview tab, or open `http://127.0.0.1:5000/log` directly)
+to see the ordered execution history — CLI commands, dashboard jobs, dashboard
+actions and module loggers all append to `data/logs/engine.log`, and the Overview
+tab shows the latest events live without switching tabs.
+
 ## Layout
 
 - `modules/database/` — SQLite, vec0, embedding queue

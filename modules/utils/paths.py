@@ -30,3 +30,27 @@ def media_download_dir(platform: str) -> Path:
 
 def media_sanitized_dir(platform: str) -> Path:
     return data_dir("media", "sanitized", platform)
+
+def logs_dir(*parts: str) -> Path:
+    return data_dir("logs", *parts)
+
+def engine_log_path() -> Path:
+    return logs_dir("engine.log")
+
+def huggingface_cache_dir() -> Path:
+    """Root of the HF Hub model cache.
+
+    Mirrors the library's own resolution order: ``HF_CACHE_DIR`` names the cache
+    directory itself, ``HF_HOME`` points at its parent (cache lives in
+    ``<HF_HOME>/hub``), and the default is ``~/.cache/huggingface/hub``.
+    """
+    import os
+
+    raw = os.environ.get("HF_CACHE_DIR", "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    raw = os.environ.get("HF_HOME", "").strip()
+    if raw:
+        root = Path(raw).expanduser()
+        return root / "hub" if root.name != "hub" else root
+    return Path.home() / ".cache" / "huggingface" / "hub"

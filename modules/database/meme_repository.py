@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timezone
 
@@ -173,6 +174,27 @@ class MemeRepository:
         self._conn.execute(
             "UPDATE memes SET nsfw_flag = ? WHERE meme_id = ?",
             (None if flag is None else (1 if flag else 0), meme_id),
+        )
+
+    def set_detected_language(self, meme_id: str, language: str | None) -> None:
+        self._conn.execute(
+            "UPDATE memes SET detected_language = ? WHERE meme_id = ?",
+            (language, meme_id),
+        )
+
+    def set_content_flags(
+        self, meme_id: str, flags: list[str] | tuple[str, ...]
+    ) -> None:
+        """Store content flags as JSON and keep nsfw_flag in sync."""
+        flag_list = [str(f) for f in (flags or ())]
+        nsfw_flag = 1 if "nsfw" in flag_list else 0
+        self._conn.execute(
+            """
+            UPDATE memes
+            SET content_flags = ?, nsfw_flag = ?
+            WHERE meme_id = ?
+            """,
+            (json.dumps(flag_list, ensure_ascii=False), nsfw_flag, meme_id),
         )
 
     def set_collection_id(self, meme_id: str, collection_id: str) -> None:

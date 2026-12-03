@@ -57,3 +57,7 @@ outputs/**
 Thumbs.db
 .idea/
 .vscode/
+
+# Transient runtime captures (dashboard dev-server stdout/stderr)
+stage-notes/dashboard_log.txt
+stage-notes/dashboard_err.txt

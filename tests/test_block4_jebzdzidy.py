@@ -150,5 +150,52 @@ class Block4JebzdzidyFeedTests(unittest.TestCase):
 
         self.assertEqual([r.post_id for r in refs], ["1", "2", "3"])
 
+class Block4JebzdzidyRunIsolationTests(unittest.TestCase):
+    def test_one_failing_post_does_not_abort_run(self) -> None:
+        from modules.browser_manager.session_mode import BrowserSessionMode
+        from modules.scraper.context import ScrapeContext
+        from modules.scraper.jebzdzidy.scraper import JebzdzidyScraper
+        from modules.scraper.scrape_config import ScrapeTarget
+
+        scraper = JebzdzidyScraper(database=MagicMock())
+        context = ScrapeContext(
+            platform="jebzdzidy",
+            persona_id="persona-1",
+            mode=BrowserSessionMode.ANONYMOUS,
+            interactive=False,
+        )
+        target = ScrapeTarget(
+            platform="jebzdzidy",
+            enabled=True,
+            mode="trending",
+            limit=3,
+            persona_id="persona-1",
+        )
+
+        refs = [FeedPostRef(post_id="4500696"), FeedPostRef(post_id="4682388")]
+        driver = MagicMock()
+        with patch.object(scraper, "with_browser") as wb, patch(
+            "modules.scraper.jebzdzidy.scraper.MemeRepository"
+        ) as repo_cls, patch(
+            "modules.scraper.jebzdzidy.scraper.warmup_browse"
+        ), patch(
+            "modules.scraper.jebzdzidy.feed.JebzdzidyFeedIterator",
+            return_value=iter(refs),
+        ), patch.object(scraper, "_open_feed"), patch.object(
+            scraper,
+            "_process_post",
+            side_effect=[RuntimeError("boom"), "collected"],
+        ) as process:
+            wb.return_value.__enter__.return_value = driver
+            repo_cls.return_value.exists_by_platform_post.return_value = False
+            result = scraper.run(context, target)
+
+        # The first post raised; the run must have continued and collected the
+        # second one instead of aborting with everything uncommitted.
+        self.assertEqual(result.collected, 1)
+        self.assertEqual(result.failed, 1)
+        self.assertEqual(process.call_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

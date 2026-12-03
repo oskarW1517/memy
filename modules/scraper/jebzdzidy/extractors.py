@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
@@ -45,6 +46,48 @@ def _parse_count(text: str | None) -> int | None:
 def _text_contains_markers(text: str, markers: tuple[str, ...]) -> bool:
     lower = text.lower()
     return any(m in lower for m in markers)
+
+
+def _extract_author(driver: WebDriver) -> str | None:
+    """Best-effort author extraction.
+
+    jbzd.com.pl markup changes often; try dedicated selectors first, then
+    generic meta tags and JSON-LD which are more stable across redesigns.
+    """
+    author = _first_text(driver, S.POST_AUTHOR_SELECTORS)
+    if author:
+        return author
+
+    for attr, name in (("name", "author"), ("property", "article:author")):
+        try:
+            el = driver.find_element(By.CSS_SELECTOR, f"meta[{attr}='{name}']")
+            content = (el.get_attribute("content") or "").strip()
+            if content:
+                return content.split("/")[-1].strip() or None
+        except NoSuchElementException:
+            continue
+
+    try:
+        for script in driver.find_elements(
+            By.CSS_SELECTOR, "script[type='application/ld+json']"
+        ):
+            raw = (script.get_attribute("textContent") or "").strip()
+            if not raw:
+                continue
+            data = json.loads(raw)
+            items = data if isinstance(data, list) else [data]
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                author_value = item.get("author")
+                if isinstance(author_value, dict) and author_value.get("name"):
+                    return str(author_value["name"]).strip()
+                if isinstance(author_value, str) and author_value.strip():
+                    return author_value.strip()
+    except (ValueError, StaleElementReferenceException):
+        pass
+
+    return None
 
 def discover_feed_posts(driver: WebDriver) -> list[FeedPostRef]:
     refs: list[FeedPostRef] = []
@@ -107,7 +150,19 @@ def try_expand_collapsed_in_article(driver: WebDriver, article: WebElement) -> b
     except StaleElementReferenceException:
         return False
 
-def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction | None:
+def extract_post_page(
+    driver: WebDriver,
+    ref: FeedPostRef,
+    *,
+    post_visit_hook=None,
+) -> PostPageExtraction | None:
+    """Extract data from a post page.
+
+    ``post_visit_hook`` is an optional callable invoked while the driver is
+    still on the post page (after extraction). Used for human-like behavior
+    such as scrolling through comments before leaving the page. Hook errors
+    are swallowed so they can never break extraction.
+    """
     if not ref.permalink:
         return None
 
@@ -158,7 +213,7 @@ def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction
         media_url = pick_best_media_url(media_candidates)
 
         title = _first_text(driver, S.POST_TITLE_SELECTORS)
-        author = _first_text(driver, S.POST_AUTHOR_SELECTORS)
+        author = _extract_author(driver)
         likes = _parse_count(_first_text(driver, S.POST_PLUS_SELECTORS))
         comments = _parse_count(_first_text(driver, S.POST_COMMENT_SELECTORS))
         posted_at = _parse_post_time(driver)
@@ -173,6 +228,12 @@ def extract_post_page(driver: WebDriver, ref: FeedPostRef) -> PostPageExtraction
                         tags.append(t.lstrip("#"))
                 except StaleElementReferenceException:
                     continue
+
+        if post_visit_hook is not None:
+            try:
+                post_visit_hook(driver)
+            except Exception:  # noqa: BLE001 - human behavior must never break extraction
+                pass
 
         canonical = driver.current_url
         return PostPageExtraction(

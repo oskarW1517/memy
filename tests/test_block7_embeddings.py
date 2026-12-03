@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 import math
+import os
+import shutil
+import sys
+import types
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -23,10 +28,17 @@ from modules.dedup.engine import (
     run_duplicate_scan,
 )
 from modules.embeddings.clip import (
+    CLIP_MODEL_NAME,
     EMBEDDING_DIMENSIONS,
     ClipImageEmbedder,
     EmbeddingError,
+    configure_hf_offline,
+    hf_model_is_cached,
+    hf_snapshot_dir,
 )
+from modules.utils.paths import huggingface_cache_dir
+
+_OFFLINE_KEYS = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE")
 
 def _unit(angle_deg: float, dim: int = 8) -> list[float]:
     vec = [0.0] * dim
@@ -71,6 +83,104 @@ class ClipEmbedderTests(unittest.TestCase):
 
     def test_dimension_constant_matches_config(self) -> None:
         self.assertEqual(EMBEDDING_DIMENSIONS, 512)
+
+class _OfflineTestCase(unittest.TestCase):
+    """The embedder must stay on the local HF cache once the model is there."""
+
+    _OFFLINE_ENV = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "MEME_ENGINE_HF_OFFLINE")
+    _CACHE_ENV = ("HF_HOME", "HF_CACHE_DIR")
+
+    def setUp(self) -> None:
+        self._saved_env = {
+            key: os.environ.get(key) for key in self._OFFLINE_ENV + self._CACHE_ENV
+        }
+        for key in self._OFFLINE_ENV + self._CACHE_ENV:
+            os.environ.pop(key, None)
+        self._tmp = tempfile.TemporaryDirectory()
+        self.hf_home = Path(self._tmp.name) / "hfhome"
+        os.environ["HF_HOME"] = str(self.hf_home)
+        self.snapshot = (
+            hf_snapshot_dir()
+            / "snapshots"
+            / "rev1"
+        )
+        self.snapshot.mkdir(parents=True)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+        for key, value in self._saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def _write_weights(self) -> None:
+        (self.snapshot / "model.safetensors").write_bytes(b"weights")
+
+    def test_hf_cache_dir_follows_hf_home(self) -> None:
+        self.assertEqual(huggingface_cache_dir(), self.hf_home / "hub")
+        os.environ["HF_CACHE_DIR"] = str(Path(self._tmp.name) / "cache")
+        self.assertEqual(huggingface_cache_dir(), Path(self._tmp.name) / "cache")
+
+    def test_hf_snapshot_dir_uses_hub_layout(self) -> None:
+        self.assertEqual(
+            hf_snapshot_dir().name,
+            "models--openai--clip-vit-base-patch32",
+        )
+
+    def test_cached_snapshot_disables_hub_calls(self) -> None:
+        self._write_weights()
+        self.assertTrue(hf_model_is_cached())
+        cached, set_keys = configure_hf_offline()
+        self.assertTrue(cached)
+        self.assertEqual(set_keys, _OFFLINE_KEYS)
+        for key in _OFFLINE_KEYS:
+            self.assertEqual(os.environ[key], "1")
+
+    def test_missing_weights_keeps_downloads_allowed(self) -> None:
+        self.assertFalse(hf_model_is_cached())
+        cached, set_keys = configure_hf_offline()
+        self.assertFalse(cached)
+        self.assertEqual(set_keys, ())
+        self.assertNotIn("HF_HUB_OFFLINE", os.environ)
+
+    def test_empty_config_dir_is_not_cached(self) -> None:
+        shutil.rmtree(self.hf_home)
+        self.assertFalse(hf_model_is_cached())
+
+    def test_opt_out_flag_allows_hub_calls(self) -> None:
+        self._write_weights()
+        os.environ["MEME_ENGINE_HF_OFFLINE"] = "0"
+        cached, set_keys = configure_hf_offline()
+        self.assertTrue(cached)
+        self.assertEqual(set_keys, ())
+        self.assertNotIn("HF_HUB_OFFLINE", os.environ)
+
+    def test_existing_env_wins_over_the_defaults(self) -> None:
+        self._write_weights()
+        os.environ["HF_HUB_OFFLINE"] = "0"
+        cached, set_keys = configure_hf_offline()
+        self.assertTrue(cached)
+        self.assertEqual(set_keys, ("TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE"))
+        self.assertEqual(os.environ["HF_HUB_OFFLINE"], "0")
+
+    def test_load_model_asks_for_local_only(self) -> None:
+        self._write_weights()
+        captured: dict = {}
+
+        class _FakeModel:
+            def __init__(self, name, **kwargs) -> None:
+                captured["name"] = name
+                captured["kwargs"] = kwargs
+
+        fake_module = types.SimpleNamespace(SentenceTransformer=_FakeModel)
+        with mock.patch.dict(sys.modules, {"sentence_transformers": fake_module}):
+            embedder = ClipImageEmbedder()
+            model = embedder._load_model()
+        self.assertIs(embedder._model, model)
+        self.assertEqual(captured["name"], CLIP_MODEL_NAME)
+        self.assertTrue(captured["kwargs"]["local_files_only"])
+        self.assertEqual(os.environ["HF_HUB_OFFLINE"], "1")
 
 class _DbTestCase(unittest.TestCase):
 

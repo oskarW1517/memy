@@ -101,6 +101,20 @@ def build_parser() -> argparse.ArgumentParser:
     jebzdzidy.add_argument("--limit", type=int, default=None)
     jebzdzidy.add_argument("--feed-mode", default=None)
 
+    all_scrape = scrape_sub.add_parser(
+        "all",
+        help="Scrape every enabled target; parallel when personas differ.",
+    )
+    all_scrape.add_argument(
+        "--interactive",
+        action="store_true",
+        default=False,
+        help=(
+            "Allow interactive prompts (consent/lock). Off by default because "
+            "parallel headed browsers would interleave stdin."
+        ),
+    )
+
     sanitize = sub.add_parser(
         "sanitize", help="Sanitize scraped media (Block 5): EXIF strip + validation."
     )
@@ -120,7 +134,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     nsfw = sub.add_parser(
-        "nsfw", help="Classify NSFW from caption/OCR text and filter uploads."
+        "nsfw",
+        help="Classify content flags (nsfw/racist/antisemitism/anime/furry) from caption/OCR text.",
     )
     nsfw.add_argument(
         "--platform",
@@ -144,7 +159,30 @@ def build_parser() -> argparse.ArgumentParser:
     nsfw.add_argument(
         "--force",
         action="store_true",
-        help="Reclassify memes that already have an NSFW decision.",
+        help="Reclassify memes that already have a content decision.",
+    )
+
+    language = sub.add_parser(
+        "language",
+        help="Estimate meme language from caption/tags/OCR text (langdetect).",
+    )
+    language.add_argument(
+        "--platform",
+        default=None,
+        help="Only process one platform (e.g. 9gag, jebzdzidy). Default: all.",
+    )
+    language.add_argument(
+        "--set",
+        dest="language_set",
+        nargs=2,
+        metavar=("MEME_ID", "LANG"),
+        default=None,
+        help="Manually set the detected language for a meme (human override).",
+    )
+    language.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-estimate memes that already have a language.",
     )
 
     embed = sub.add_parser(
@@ -177,7 +215,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     pipeline = sub.add_parser(
         "pipeline",
-        help="Run the full post-scrape pipeline: sanitize -> ocr -> nsfw -> embed -> dedupe.",
+        help="Run the full post-scrape pipeline: sanitize -> ocr -> nsfw -> language -> embed -> dedupe.",
     )
     pipeline.add_argument(
         "--platform",
@@ -277,14 +315,89 @@ def cmd_status() -> int:
     return 0
 
 def cmd_dashboard(port: int) -> int:
+    from dashboard.activity_log import activity_log, record
     from dashboard.app import create_app
 
     app = create_app()
     url = f"http://127.0.0.1:{port}"
     print(f"Meme Engine dashboard (read-only): {url}")
+    print(f"Activity log: {url}/log (or click 'Activity log' in the top bar)")
     print("Local-first, loopback only. Press Ctrl+C to stop.")
+    record(f"dashboard started on {url}", source="dashboard")
+    print(f"Log file: {activity_log.tail(limit=0)['path']}")
     app.run(host="127.0.0.1", port=port, debug=False)
     return 0
+
+_PLATFORM_DEFAULT_MODES = {"9gag": "authenticated", "jebzdzidy": "anonymous"}
+
+def _run_platform_scrape(
+    platform: str,
+    persona: str | None = None,
+    mode: str | None = None,
+    limit: int | None = None,
+    feed_mode: str | None = None,
+    interactive: bool = True,
+) -> int:
+    """Run one platform scrape. Shared by single-platform and `scrape all`."""
+    from dataclasses import replace
+
+    from modules.browser_manager.session_mode import BrowserSessionMode
+    from modules.scraper.context import ScrapeContext, ScraperPurpose
+    from modules.scraper.scrape_config import get_target_for_platform
+
+    if platform == "9gag":
+        from modules.scraper.ninegag import NineGagScraper
+
+        scraper_cls = NineGagScraper
+    elif platform == "jebzdzidy":
+        from modules.scraper.jebzdzidy import JebzdzidyScraper
+
+        scraper_cls = JebzdzidyScraper
+    else:
+        print(f"Unknown platform: {platform}")
+        return 1
+
+    target = get_target_for_platform(platform)
+    if target is None:
+        print(f"No enabled {platform} target in inputs/scrape_targets.json")
+        return 1
+
+    persona_id = persona or target.persona_id
+    session_mode = BrowserSessionMode(mode or _PLATFORM_DEFAULT_MODES[platform])
+    effective_limit = limit if limit is not None else target.limit
+    effective_mode = feed_mode or target.mode
+
+    context = ScrapeContext(
+        platform=platform,
+        persona_id=persona_id,
+        mode=session_mode,
+        purpose=ScraperPurpose.SCRAPE,
+        interactive=interactive,
+    )
+    target = replace(
+        target,
+        mode=effective_mode,
+        limit=effective_limit,
+        persona_id=persona_id,
+    )
+
+    print(
+        f"[{platform}] Scraping: persona={persona_id} mode={session_mode.value} "
+        f"feed={effective_mode} limit={effective_limit}"
+    )
+    result = scraper_cls().run(context, target)
+    if platform == "jebzdzidy":
+        print(
+            f"[{platform}] Done: collected={result.collected} "
+            f"skipped={result.skipped_existing} gated={result.skipped_gated} "
+            f"failed={result.failed}"
+        )
+    else:
+        print(
+            f"[{platform}] Done: collected={result.collected} "
+            f"skipped={result.skipped_existing} failed={result.failed}"
+        )
+    return 0 if result.failed == 0 else 2
 
 def cmd_scrape_ninegag(
     persona: str | None,
@@ -293,47 +406,69 @@ def cmd_scrape_ninegag(
     feed_mode: str | None,
     interactive: bool = True,
 ) -> int:
-    from modules.browser_manager.session_mode import BrowserSessionMode
-    from modules.scraper.context import ScrapeContext, ScraperPurpose
-    from modules.scraper.ninegag import NineGagScraper
-    from modules.scraper.scrape_config import get_target_for_platform
-
-    target = get_target_for_platform("9gag")
-    if target is None:
-        print("No enabled 9gag target in inputs/scrape_targets.json")
-        return 1
-
-    from dataclasses import replace
-
-    persona_id = persona or target.persona_id
-    session_mode = BrowserSessionMode(mode or "authenticated")
-    effective_limit = limit if limit is not None else target.limit
-    effective_mode = feed_mode or target.mode
-
-    context = ScrapeContext(
-        platform="9gag",
-        persona_id=persona_id,
-        mode=session_mode,
-        purpose=ScraperPurpose.SCRAPE,
+    return _run_platform_scrape(
+        "9gag",
+        persona=persona,
+        mode=mode,
+        limit=limit,
+        feed_mode=feed_mode,
         interactive=interactive,
     )
-    target = replace(
-        target,
-        mode=effective_mode,
-        limit=effective_limit,
-        persona_id=persona_id,
-    )
 
-    print(
-        f"Scraping 9gag: persona={persona_id} mode={session_mode.value} "
-        f"feed={effective_mode} limit={effective_limit}"
-    )
-    result = NineGagScraper().run(context, target)
-    print(
-        f"Done: collected={result.collected} skipped={result.skipped_existing} "
-        f"failed={result.failed}"
-    )
-    return 0 if result.failed == 0 else 2
+def cmd_scrape_all(interactive: bool = False) -> int:
+    """Scrape every enabled target.
+
+    Runs platforms in parallel when they use distinct Chrome personas; falls
+    back to sequential execution when targets share a persona (Chrome profile
+    lock). Parallel mode is non-interactive by default because two headed
+    browsers would interleave stdin prompts.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from modules.scraper.scrape_config import load_scrape_targets, plan_scrape_batches
+
+    targets = [t for t in load_scrape_targets() if t.enabled]
+    if not targets:
+        print("No enabled scrape targets in inputs/scrape_targets.json")
+        return 1
+
+    batches = plan_scrape_batches(targets)
+    if len(batches) == 1 and len(targets) > 1:
+        names = ", ".join(t.platform for t in targets)
+        print(f"Scraping {len(targets)} platforms in parallel (separate personas): {names}")
+    else:
+        print(
+            "Targets share Chrome profiles — running sequentially to avoid "
+            "profile lock conflicts."
+        )
+
+    exit_code = 0
+    for batch in batches:
+        if len(batch) > 1:
+            with ThreadPoolExecutor(max_workers=len(batch)) as pool:
+                futures = {
+                    pool.submit(
+                        _run_platform_scrape, t.platform, interactive=interactive
+                    ): t.platform
+                    for t in batch
+                }
+                for future in as_completed(futures):
+                    platform = futures[future]
+                    try:
+                        code = future.result()
+                    except Exception as exc:  # noqa: BLE001 - report and continue
+                        print(f"[{platform}] FAILED: {exc}")
+                        code = 1
+                    if code != 0:
+                        exit_code = max(exit_code, code)
+        else:
+            target = batch[0]
+            code = _run_platform_scrape(target.platform, interactive=interactive)
+            if code != 0:
+                exit_code = max(exit_code, code)
+
+    print("All scrape targets finished.")
+    return exit_code
 
 def cmd_scrape_jebzdzidy(
     persona: str | None,
@@ -342,47 +477,14 @@ def cmd_scrape_jebzdzidy(
     feed_mode: str | None,
     interactive: bool = True,
 ) -> int:
-    from dataclasses import replace
-
-    from modules.browser_manager.session_mode import BrowserSessionMode
-    from modules.scraper.context import ScrapeContext, ScraperPurpose
-    from modules.scraper.jebzdzidy import JebzdzidyScraper
-    from modules.scraper.scrape_config import get_target_for_platform
-
-    target = get_target_for_platform("jebzdzidy")
-    if target is None:
-        print("No enabled jebzdzidy target in inputs/scrape_targets.json")
-        return 1
-
-    persona_id = persona or target.persona_id
-    session_mode = BrowserSessionMode(mode or "anonymous")
-    effective_limit = limit if limit is not None else target.limit
-    effective_mode = feed_mode or target.mode
-
-    context = ScrapeContext(
-        platform="jebzdzidy",
-        persona_id=persona_id,
-        mode=session_mode,
-        purpose=ScraperPurpose.SCRAPE,
+    return _run_platform_scrape(
+        "jebzdzidy",
+        persona=persona,
+        mode=mode,
+        limit=limit,
+        feed_mode=feed_mode,
         interactive=interactive,
     )
-    target = replace(
-        target,
-        mode=effective_mode,
-        limit=effective_limit,
-        persona_id=persona_id,
-    )
-
-    print(
-        f"Scraping jebzdzidy: persona={persona_id} mode={session_mode.value} "
-        f"feed={effective_mode} limit={effective_limit} (canonical: jbzd.com.pl)"
-    )
-    result = JebzdzidyScraper().run(context, target)
-    print(
-        f"Done: collected={result.collected} skipped={result.skipped_existing} "
-        f"gated={result.skipped_gated} failed={result.failed}"
-    )
-    return 0 if result.failed == 0 else 2
 
 def cmd_sanitize(platform: str | None) -> int:
     from modules.database.connection import Database
@@ -519,7 +621,11 @@ def cmd_nsfw(
     clear_id: str | None = None,
     force: bool = False,
 ) -> int:
-    from modules.analyzer.nsfw import apply_nsfw, classify_pending, human_result
+    from modules.analyzer.nsfw import (
+        apply_content_flags,
+        classify_content_pending,
+        human_result,
+    )
     from modules.database.connection import Database
     from modules.database.meme_repository import MemeRepository
 
@@ -535,21 +641,73 @@ def cmd_nsfw(
                 print(f"Meme not found: {target}")
                 return 1
             result = human_result(target, nsfw=set_id is not None)
-            apply_nsfw(repo, result)
+            apply_content_flags(repo, _human_to_content(result))
             db.connection.commit()
             label = "NSFW" if set_id else "clean"
             print(f"{target} marked as {label} (source=human)")
+            return 0
+
+        results = classify_content_pending(
+            db.connection, repo, platform=platform, force=force
+        )
+        db.connection.commit()
+        flagged = sum(1 for r in results if r.flags)
+        for r in results:
+            label = ",".join(r.flags) if r.flags else "clean"
+            print(f"  flags: {r.meme_id} -> {label} (conf={r.confidence:.2f})")
+        print(f"Done: classified={len(results)} flagged={flagged}")
+        return 0
+    finally:
+        db.close()
+
+
+def _human_to_content(result) -> "object":
+    from modules.analyzer.nsfw import ContentResult
+
+    flags = ("nsfw",) if result.nsfw else ()
+    return ContentResult(
+        meme_id=result.meme_id,
+        flags=flags,
+        confidence=result.confidence,
+        source=result.source,
+    )
+
+
+def cmd_language(
+    platform: str | None = None,
+    set_args: tuple[str, str] | list[str] | None = None,
+    force: bool = False,
+) -> int:
+    from modules.analyzer.language import classify_pending, set_manual_language
+    from modules.database.connection import Database
+    from modules.database.meme_repository import MemeRepository
+
+    db = Database()
+    try:
+        repo = MemeRepository(db.connection)
+        if set_args:
+            target = str(set_args[0])
+            lang = (str(set_args[1]).strip().lower() or None)
+            row = db.connection.execute(
+                "SELECT meme_id FROM memes WHERE meme_id = ?", (target,)
+            ).fetchone()
+            if row is None:
+                print(f"Meme not found: {target}")
+                return 1
+            set_manual_language(repo, target, lang)
+            db.connection.commit()
+            print(f"{target} language set to {lang or '(cleared)'} (source=human)")
             return 0
 
         results = classify_pending(
             db.connection, repo, platform=platform, force=force
         )
         db.connection.commit()
-        flagged = sum(1 for r in results if r.nsfw)
+        detected = sum(1 for r in results if r.language is not None)
         for r in results:
-            label = "NSFW" if r.nsfw else "clean"
-            print(f"  nsfw: {r.meme_id} -> {label} (conf={r.confidence:.2f})")
-        print(f"Done: classified={len(results)} flagged_nsfw={flagged}")
+            label = r.language or "undetermined"
+            print(f"  language: {r.meme_id} -> {label} (conf={r.confidence:.2f})")
+        print(f"Done: estimated={len(results)} detected={detected}")
         return 0
     finally:
         db.close()
@@ -642,6 +800,7 @@ def cmd_pipeline(platform: str | None = None) -> int:
         ("sanitize", cmd_sanitize),
         ("ocr", cmd_ocr),
         ("nsfw", cmd_nsfw),
+        ("language", cmd_language),
         ("embed", cmd_embed),
         ("dedupe", cmd_dedupe),
     )
@@ -822,14 +981,7 @@ def cmd_db_status() -> int:
     db.close()
     return 0
 
-def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
-    if args.command is None:
-        parser.print_help()
-        return 0
-
+def _dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if args.command == "status":
         return cmd_status()
 
@@ -844,6 +996,13 @@ def main(argv: list[str] | None = None) -> int:
             args.platform,
             set_id=args.nsfw_set_id,
             clear_id=args.nsfw_clear_id,
+            force=args.force,
+        )
+
+    if args.command == "language":
+        return cmd_language(
+            args.platform,
+            set_args=args.language_set,
             force=args.force,
         )
 
@@ -890,10 +1049,33 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_scrape_jebzdzidy(
                 args.persona, args.mode, args.limit, args.feed_mode
             )
-        parser.error("scrape subcommand required: 9gag | jebzdzidy")
+        if args.scrape_command == "all":
+            return cmd_scrape_all(interactive=args.interactive)
+        parser.error("scrape subcommand required: 9gag | jebzdzidy | all")
 
     parser.error(f"Unknown command: {args.command}")
     return 1
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command is None:
+        parser.print_help()
+        return 0
+
+    from dashboard.activity_log import install_logging_handler, record
+
+    # One ordered history for CLI + dashboard runs (shown in the dashboard log tab).
+    install_logging_handler()
+    record(f"'{args.command}' started", source="cli")
+    code = _dispatch(parser, args)
+    record(
+        f"'{args.command}' finished (exit {code})",
+        source="cli",
+        level="ERROR" if code else "INFO",
+    )
+    return code
 
 if __name__ == "__main__":
     sys.exit(main())

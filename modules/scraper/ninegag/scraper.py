@@ -1,18 +1,22 @@
 from __future__ import annotations
 
 import logging
+import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from modules.browser_manager.config import load_browser_config
 from modules.database.connection import Database
 from modules.scraper.base import BasePlatformScraper
 from modules.scraper.consent import default_consent_handler, ensure_consent_clear, prompt_human_resume
 from modules.scraper.consent.handler import ConsentOutcome
 from modules.scraper.context import ScrapeContext
+from modules.scraper.human_behavior import peek_post_page, warmup_browse
 from modules.scraper.media.stream_downloader import MediaDownloadError
 from modules.scraper.ninegag import extractors, feed, normalizers
 from modules.scraper.ninegag.downloader import download_post_media
 from modules.scraper.ninegag.extractors import feed_url_for_mode
+from modules.scraper.ninegag.selectors import POST_LINK_SELECTORS
 from modules.scraper.persistence import save_source_to_database
 from modules.scraper.scrape_config import ScrapeTarget
 from modules.scraper.snapshots import write_scrape_snapshot
@@ -61,9 +65,15 @@ class NineGagScraper(BasePlatformScraper):
             )
 
             feed_url = feed_url_for_mode(target.mode)
+            browser_cfg = load_browser_config()
 
             with self.with_browser(context) as driver:
                 self._open_feed(driver, feed_url, interactive=context.interactive)
+                warmup_browse(
+                    driver,
+                    feed_url,
+                    card_link_selectors=POST_LINK_SELECTORS,
+                )
 
                 iterator = feed.NineGagFeedIterator(
                     driver,
@@ -76,15 +86,33 @@ class NineGagScraper(BasePlatformScraper):
                         result.skipped_existing += 1
                         continue
 
-                    processed = self._process_post(
-                        driver,
-                        post_id,
-                        scrape_mode=target.mode,
-                        connection=db.connection,
-                    )
+                    try:
+                        processed = self._process_post(
+                            driver,
+                            post_id,
+                            scrape_mode=target.mode,
+                            connection=db.connection,
+                        )
+                    except Exception:
+                        # One bad post must not abort the whole run and lose
+                        # everything collected so far.
+                        logger.exception("Failed to process 9gag post %s", post_id)
+                        result.failed += 1
+                        continue
+
                     if processed:
                         result.collected += 1
                         result.post_ids.append(post_id)
+                        # Human-like behavior: sometimes a person opens the post
+                        # they just saw, glances at the comments, then goes back.
+                        # Half as often as jebzdzidy's comment reading; setting
+                        # comment_peek_chance to 0 disables it entirely.
+                        if random.random() < browser_cfg.comment_peek_chance / 2:
+                            peek_post_page(
+                                driver,
+                                f"https://9gag.com/gag/{post_id}",
+                                feed_url,
+                            )
                     else:
                         result.failed += 1
 

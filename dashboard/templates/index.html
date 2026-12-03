@@ -8,26 +8,75 @@
 </head>
 <body>
   {# Render an <img>/<video> preview for a stored media path. #}
-  {% macro preview_tag(path, meme_id) -%}
+  {% macro preview_tag(path, meme_id, media_type=None) -%}
     {%- set ext = path.rsplit('.', 1)[-1].lower() if '.' in path else '' -%}
     {%- set src = url_for('media', meme_id=meme_id) -%}
-    {%- if ext in ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] -%}
-      <img src="{{ src }}" alt="" loading="lazy">
-    {%- elif ext in ['mp4', 'webm', 'mov', 'avi'] -%}
+    {%- if media_type == 'video' or ext in ['mp4', 'webm', 'mov', 'avi'] -%}
       <video src="{{ src }}" muted preload="metadata"></video>
+    {%- elif media_type == 'image' or ext in ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] -%}
+      <img src="{{ src }}" alt="" loading="lazy">
     {%- else -%}
       <span class="no-preview" title="{{ path }}">file</span>
     {%- endif -%}
   {%- endmacro %}
 
+  {# Render one activity-log row (shared by the live preview and the log tab). #}
+  {% macro log_row(row) -%}
+    <tr class="log-row" title="{{ row.ts }}">
+      <td class="log-ts">{{ row.ts[11:19] }}</td>
+      <td><span class="pill pill-lvl-{{ row.level | lower }}">{{ row.level }}</span></td>
+      <td class="mono log-src">{{ row.source }}</td>
+      <td class="log-msg" title="{{ row.message }}">{{ row.message }}</td>
+    </tr>
+  {% endmacro %}
+
   <header class="topbar">
     <div class="wrap topbar-inner">
       <h1>Meme Engine</h1>
       <span class="subtitle">Local-first meme intelligence &middot; Blocks 0&ndash;9</span>
+      <button class="log-link" id="topbar-log-link" title="Show / hide the activity log"
+              onclick="toggleLog()">Activity log &#9633;</button>
     </div>
   </header>
 
   <main class="wrap">
+    {# ---------- View tabs: pick which dashboard view is visible ---------- #}
+    <nav class="tabs" id="tab-strip">
+      <button class="tab tab-active" id="tab-overview" data-tab="panel-overview"
+              onclick="switchTab('panel-overview')">Overview</button>
+      <button class="tab" id="tab-log" data-tab="panel-log"
+              onclick="switchTab('panel-log')">Activity log</button>
+    </nav>
+
+    {# ---------- Overview tab ---------- #}
+    <section class="tab-panel" id="panel-overview" {% if default_tab == 'panel-log' %}hidden{% endif %}>
+      {# ---------- Live preview of the shared activity log (full tab on click) ---------- #}
+      <section class="card recent-card" id="recent-activity">
+        <h2>Recent activity <span class="muted count-note" id="preview-note">({{ log.total }} events)</span></h2>
+        <p class="muted log-path">shared log file: <code>{{ log.path }}</code></p>
+        {% if log.entries %}
+          <div class="table-scroll log-preview-scroll">
+            <table class="log log-preview">
+              <thead>
+                <tr><th>Time</th><th>Level</th><th>Source</th><th>Event</th></tr>
+              </thead>
+              <tbody id="preview-body">
+                {% for row in log.entries[-12:] %}
+                  {{ log_row(row) }}
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No events recorded yet — press an Actions button or run something from the terminal.</p>
+        {% endif %}
+        <div class="action-bar">
+          <button class="btn btn-accent" onclick="switchTab('panel-log')">Open full log</button>
+          <button class="btn btn-ghost refresh-btn" onclick="loadLog()">Refresh</button>
+        </div>
+        <p class="muted action-hint">Last {{ [log.entries | length, 12] | min }} events, refreshed every 2s. Click <strong>Open full log</strong> for the whole history.</p>
+      </section>
+
     {% if not overview.initialized %}
       <section class="card notice">
         <h2>Database not initialized</h2>
@@ -101,14 +150,171 @@
             </ul>
           {% endif %}
         </div>
+
+        <div class="card">
+          <h2>Meme language</h2>
+          <table class="kv">
+            <tbody>
+              {% for name, count in overview.languages %}
+                <tr><td><span class="pill pill-lang">{{ name }}</span></td><td class="num">{{ count }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Content flags</h2>
+          <table class="kv">
+            <tbody>
+              {% for name, count in overview.content_flags %}
+                <tr><td><span class="pill pill-{{ name }}">{{ name }}</span></td><td class="num">{{ count }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {# ---------- Alerts (PRD Component F: alerts) ---------- #}
+      <section class="card alerts-card">
+        <h2>Alerts <span class="muted count-note">({{ alerts.total }})</span></h2>
+        {% if not alerts.total %}
+          <p class="all-clear">All clear &mdash; no pipeline failures or embedding task errors.</p>
+        {% else %}
+          {% if alerts.pipeline_failures.total %}
+            <h3 class="subhead">Pipeline failures</h3>
+            <div class="table-scroll">
+              <table class="queue">
+                <thead>
+                  <tr><th>Meme</th><th>Stage</th><th>Reason</th><th>Retry</th><th>When</th></tr>
+                </thead>
+                <tbody>
+                  {% for row in alerts.pipeline_failures.rows %}
+                    <tr>
+                      <td class="mono" title="{{ row.meme_id }}">{{ row.meme_id[:16] }}</td>
+                      <td><span class="pill">{{ row.stage }}</span></td>
+                      <td class="reason" title="{{ row.failure_reason }}">{{ row.failure_reason }}</td>
+                      <td>{% if row.retryable %}<span class="pill pill-retry">retry</span>{% else %}<span class="pill pill-stuck">stuck</span>{% endif %}</td>
+                      <td class="posted">{{ row.stage_updated_at[:16].replace('T', ' ') if row.stage_updated_at else '—' }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+          {% if alerts.embedding_failures.total %}
+            <h3 class="subhead">Embedding task errors</h3>
+            <div class="table-scroll">
+              <table class="queue">
+                <thead>
+                  <tr><th>Meme</th><th>Status</th><th class="num">Attempts</th><th>Last error</th></tr>
+                </thead>
+                <tbody>
+                  {% for row in alerts.embedding_failures.rows %}
+                    <tr>
+                      <td class="mono" title="{{ row.meme_id }}">{{ row.meme_id[:16] }}</td>
+                      <td><span class="pill pill-{{ row.status }}">{{ row.status }}</span></td>
+                      <td class="num">{{ row.attempt_count }}/{{ row.max_attempts }}</td>
+                      <td class="reason" title="{{ row.last_error or '' }}">{{ row.last_error or '—' }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        {% endif %}
+      </section>
+
+      {# ---------- Pending reviews + duplicate queue (PRD Component F) ---------- #}
+      <section class="grid-2">
+        <div class="card">
+          <h2>Pending reviews <span class="muted count-note">({{ overview.pending_reviews }})</span></h2>
+          {% if pending_reviews %}
+            <div class="table-scroll">
+              <table class="queue">
+                <thead>
+                  <tr><th>Preview</th><th>ID</th><th>Platform</th><th>Text</th><th>Why</th></tr>
+                </thead>
+                <tbody>
+                  {% for row in pending_reviews %}
+                    {% set preview = media_candidates(row) %}
+                    <tr>
+                      <td class="preview-cell">
+                        {% if preview %}
+                          <a href="{{ url_for('media', meme_id=row.meme_id) }}" target="_blank" rel="noopener">
+                            {{ preview_tag(preview[0], row.meme_id, row.media_type) }}
+                          </a>
+                        {% else %}
+                          <span class="muted">&mdash;</span>
+                        {% endif %}
+                      </td>
+                      <td class="mono" title="{{ row.meme_id }}">{{ row.meme_id[:16] }}</td>
+                      <td>{{ row.source_platform or '—' }}</td>
+                      <td class="ocr" title="{{ (row.ocr_text or row.caption_text) or '' }}">
+                        {{ ((row.ocr_text or row.caption_text) or '—')[:60] }}
+                      </td>
+                      <td>
+                        {% if row.human_review_required %}<span class="pill pill-review">human review</span>{% endif %}
+                        <span class="pill pill-{{ row.duplicate_status }}">{{ row.duplicate_status }}</span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted">Nothing waiting for human review.</p>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h2>Duplicate queue <span class="muted count-note">({{ overview.duplicate_queue }})</span></h2>
+          {% if duplicate_queue %}
+            <div class="table-scroll">
+              <table class="queue">
+                <thead>
+                  <tr><th>Preview</th><th>ID</th><th>Platform</th><th>Status</th><th>NSFW</th><th>Act</th></tr>
+                </thead>
+                <tbody>
+                  {% for row in duplicate_queue %}
+                    {% set preview = media_candidates(row) %}
+                    <tr>
+                      <td class="preview-cell">
+                        {% if preview %}
+                          <a href="{{ url_for('media', meme_id=row.meme_id) }}" target="_blank" rel="noopener">
+                            {{ preview_tag(preview[0], row.meme_id, row.media_type) }}
+                          </a>
+                        {% else %}
+                          <span class="muted">&mdash;</span>
+                        {% endif %}
+                      </td>
+                      <td class="mono" title="{{ row.meme_id }}">{{ row.meme_id[:16] }}</td>
+                      <td>{{ row.source_platform or '—' }}</td>
+                      <td><span class="pill pill-{{ row.duplicate_status }}">{{ row.duplicate_status }}</span></td>
+                      <td>{% if row.nsfw_flag %}<span class="pill pill-nsfw">nsfw</span>{% else %}&mdash;{% endif %}</td>
+                      <td class="row-actions">
+                        <select onchange="setDupStatus('{{ row.meme_id }}', this.value)">
+                          {% for s in ['unique', 'exact_duplicate', 'variant', 'needs_review'] %}
+                            <option value="{{ s }}" {% if row.duplicate_status == s %}selected{% endif %}>{{ s }}</option>
+                          {% endfor %}
+                        </select>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted">Duplicate queue is empty.</p>
+          {% endif %}
+        </div>
       </section>
 
       {# ---------- Action bar: run any pipeline step from the browser ---------- #}
       <section class="card actions-card">
         <h2>Actions</h2>
         <div class="action-bar">
-          <button class="btn" onclick="runJob('scrape_9gag')">Scrape 9GAG</button>
-          <button class="btn" onclick="runJob('scrape_jebzdzidy')">Scrape JebZdZyd</button>
+          <button class="btn" onclick="runJob('scrape_9gag')">Scrape 9gag</button>
+          <button class="btn" onclick="runJob('scrape_jebzdzidy')">Scrape jebzdzidy</button>
           <span class="action-sep"></span>
           <button class="btn" onclick="runJob('pipeline')">Full pipeline</button>
           <button class="btn btn-ghost" onclick="runJob('sanitize')">Sanitize</button>
@@ -119,13 +325,7 @@
           <button class="btn btn-ghost" onclick="runJob('review')">Review dupes</button>
           <button class="btn btn-accent" onclick="document.getElementById('ranking-section').scrollIntoView({behavior:'smooth'})">Rank candidates</button>
         </div>
-        <p class="muted action-hint">Jobs run in the background; live logs appear below. Refresh after a job finishes to update the stats.</p>
-      </section>
-
-      {# ---------- Live job log (polled every 2s) ---------- #}
-      <section class="card" id="joblog-section">
-        <h2>Job log</h2>
-        <pre id="job-log" class="job-log muted">No jobs started yet.</pre>
+        <p class="muted action-hint">Jobs run in the background and stay on this tab; follow them in the <strong>Recent activity</strong> card above (or click <strong>Activity log</strong> in the top bar for the full history). Refresh after a job finishes to update the stats.</p>
       </section>
 
       {# ---------- Ranked upload candidates (Block 10) ---------- #}
@@ -148,11 +348,12 @@
                   <th>Platform</th>
                   <th>Posted</th>
                   <th>Author</th>
+                  <th>Lang</th>
                   <th>Category / tags</th>
                   <th>OCR / caption</th>
                   <th class="num">Likes</th>
                   <th class="num">Comments</th>
-                  <th class="num">NSFW</th>
+                  <th>Flags</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -164,7 +365,7 @@
                     <td class="preview-cell">
                       {% if preview %}
                         <a href="{{ url_for('media', meme_id=meme.meme_id) }}" target="_blank" rel="noopener">
-                          {{ preview_tag(preview[0], meme.meme_id) }}
+                          {{ preview_tag(preview[0], meme.meme_id, meme.media_type) }}
                         </a>
                       {% else %}
                         <span class="muted">&mdash;</span>
@@ -176,6 +377,7 @@
                       {{ meme.post_timestamp[:16].replace('T', ' ') if meme.post_timestamp else '—' }}
                     </td>
                     <td>{{ meme.author_username or '—' }}</td>
+                    <td>{% if meme.detected_language %}<span class="pill pill-lang">{{ meme.detected_language | upper }}</span>{% else %}&mdash;{% endif %}</td>
                     <td class="tags-cell" title="{{ (meme.categories + meme.tags) | join(', ') }}">
                       <span class="tags-clamp">{{ ((meme.categories + meme.tags) | join(' · ') or '—')[:60] }}</span>
                     </td>
@@ -185,7 +387,7 @@
                     <td class="num">{{ meme.likes_count if meme.likes_count is not none else '—' }}</td>
                     <td class="num">{{ meme.comments_count if meme.comments_count is not none else '—' }}</td>
                     <td class="num">
-                      {% if meme.nsfw_flag %}<span class="pill pill-nsfw">NSFW</span>{% elif meme.nsfw_flag == 0 %}no{% else %}&mdash;{% endif %}
+                      {% if meme.content_flags %}{% for flag in meme.content_flags %}<span class="pill pill-{{ flag }}">{{ flag }}</span>{% endfor %}{% else %}&mdash;{% endif %}
                     </td>
                     <td><span class="pill pill-{{ meme.duplicate_status }}">{{ meme.duplicate_status }}</span></td>
                     <td class="row-actions">
@@ -208,6 +410,33 @@
       </section>
 
     {% endif %}
+    </section>
+
+    {# ---------- Activity log tab (polled every 2s, incremental) ---------- #}
+    <section class="tab-panel" id="panel-log" hidden>
+      <div class="card log-card">
+        <h2>Activity log <span class="muted count-note" id="log-count">({{ log.total }} events)</span></h2>
+        <p class="muted log-path">append-only history: <code id="log-path">{{ log.path }}</code></p>
+        <p class="muted log-empty" id="log-empty" {% if log.entries %}hidden{% endif %}>No events recorded yet. Run something &mdash; e.g. <code>python launcher.py pipeline</code> or press an Actions button on the Overview tab.</p>
+        <div class="table-scroll log-scroll" id="log-scroll">
+          <table class="log">
+            <thead>
+              <tr><th>Time</th><th>Level</th><th>Source</th><th>Event</th></tr>
+            </thead>
+            <tbody id="log-body">
+              {% for row in log.entries %}
+                {{ log_row(row) }}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="action-bar">
+          <button class="btn btn-ghost refresh-btn" onclick="loadLog()">Refresh log</button>
+          <button class="btn btn-ghost" onclick="switchTab('panel-overview')">Overview</button>
+        </div>
+        <p class="muted action-hint">Newest events are appended at the bottom; the tab follows the log file every 2s, so runs started from the terminal show up too.</p>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap footer">
@@ -215,50 +444,99 @@
   </footer>
 
   <script>
-    var jobPollTimer = null;
+    var activeTab = 'panel-overview';
+    var DEFAULT_TAB = '{{ default_tab }}';
+    var logCursor = {{ log.cursor }};
+    var logTimer = null;
+    var MAX_LOG_ROWS = 400;
+    var PREVIEW_LIMIT = 12;
 
-    async function runJob(action) {
-      if (jobPollTimer === null && document.getElementById('job-log').textContent.indexOf('No jobs') !== -1) {
-        startJobPolling();
+    function switchTab(name) {
+      activeTab = name;
+      for (const tab of document.querySelectorAll('.tab')) {
+        tab.classList.toggle('tab-active', tab.dataset.tab === name);
       }
-      try {
-        const res = await fetch('/api/run/' + action);
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error || 'job failed to start');
-        appendLog('[' + action + '] started (job ' + body.job_id + ') - log streaming below.\n');
-      } catch (err) {
-        appendLog('[error] ' + err.message + '\n');
-        alert('Failed to start job: ' + err.message);
+      for (const panel of document.querySelectorAll('.tab-panel')) {
+        panel.hidden = panel.id !== name;
       }
+      if (name === 'panel-log') loadLog();
     }
 
-    function startJobPolling() {
-      if (jobPollTimer !== null) return;
-      loadJobs();
-      jobPollTimer = setInterval(loadJobs, 2000);
-      setTimeout(stopIfIdle, 30000);
+    // Top-bar "Activity log" button: click once to open the log, click again
+    // to go back to the overview.
+    function toggleLog() {
+      switchTab(activeTab === 'panel-log' ? 'panel-overview' : 'panel-log');
     }
 
-    async function loadJobs() {
+    function makeLogRow(entry) {
+      const tr = document.createElement('tr');
+      tr.title = entry.ts;
+      const ts = document.createElement('td');
+      ts.className = 'log-ts';
+      ts.textContent = entry.ts.slice(11, 19);
+      const levelCell = document.createElement('td');
+      const pill = document.createElement('span');
+      pill.className = 'pill pill-lvl-' + entry.level.toLowerCase();
+      pill.textContent = entry.level;
+      levelCell.appendChild(pill);
+      const src = document.createElement('td');
+      src.className = 'mono log-src';
+      src.textContent = entry.source;
+      const msg = document.createElement('td');
+      msg.className = 'log-msg';
+      msg.textContent = entry.message;
+      msg.title = entry.message;
+      tr.append(ts, levelCell, src, msg);
+      return tr;
+    }
+
+    async function loadLog() {
+      const body = document.getElementById('log-body');
+      if (!body || body.tagName !== 'TBODY') return;
       try {
-        const res = await fetch('/api/jobs');
-        const jobs = await res.json();
-        if (jobs.length === 0) return;
-        let anyRunning = false;
-        for (const job of jobs) {
-          if (job.status === 'running') anyRunning = true;
-          appendLog('\n===== ' + job.name + ' [' + job.status + '] =====\n' + job.log);
+        const res = await fetch('/api/log?limit=200&after=' + logCursor);
+        const payload = await res.json();
+        logCursor = payload.cursor;
+        const count = document.getElementById('log-count');
+        if (count) count.textContent = '(' + payload.total + ' events)';
+        if (payload.entries.length) {
+          const empty = document.getElementById('log-empty');
+          if (empty) empty.hidden = true;
+          for (const entry of payload.entries) {
+            body.appendChild(makeLogRow(entry));
+            appendPreview(entry);
+          }
+          while (body.children.length > MAX_LOG_ROWS) body.removeChild(body.firstChild);
+          const scroller = document.getElementById('log-scroll');
+          if (scroller) scroller.scrollTop = scroller.scrollHeight;
+          const previewNote = document.getElementById('preview-note');
+          if (previewNote) previewNote.textContent = '(' + payload.total + ' events)';
         }
-        const el = document.getElementById('job-log');
-        el.classList.remove('muted');
-        el.scrollTop = el.scrollHeight;
       } catch (err) { /* server restarting, ignore */ }
     }
 
-    function stopIfIdle() {
-      loadJobs().then(() => {
-        // keep polling until every job is done once, then stop after 30s quiet period
-      });
+    // Keeps the Overview tab's "Recent activity" card live even while you
+    // browse the overview, so the log is always visible without switching tabs.
+    function appendPreview(entry) {
+      const body = document.getElementById('preview-body');
+      if (!body || body.tagName !== 'TBODY') return;
+      body.appendChild(makeLogRow(entry));
+      while (body.children.length > PREVIEW_LIMIT) body.removeChild(body.firstChild);
+    }
+
+    function startLogPolling() {
+      if (logTimer !== null) return;
+      loadLog();
+      logTimer = setInterval(loadLog, 2000);
+    }
+
+    async function runJob(action) {
+      startLogPolling();
+      try {
+        await fetch('/api/run/' + action);
+      } catch (err) {
+        alert('Failed to start job: ' + err.message);
+      }
     }
 
     async function loadRanking() {
@@ -272,7 +550,15 @@
         }
         let html = '<table class="kv"><tbody>';
         for (const c of cands.slice(0, 15)) {
-          html += '<tr><td class="mono">' + c.meme_id + '</td>'
+          let preview = '<span class="muted">-</span>';
+          if (c.media_kind === 'image' || c.media_kind === 'video') {
+            const tag = c.media_kind === 'video'
+              ? '<video src="/media/' + c.meme_id + '" muted preload="metadata"></video>'
+              : '<img src="/media/' + c.meme_id + '" alt="" loading="lazy">';
+            preview = '<a href="/media/' + c.meme_id + '" target="_blank" rel="noopener">' + tag + '</a>';
+          }
+          html += '<tr><td class="rank-preview">' + preview + '</td>'
+                + '<td class="mono">' + c.meme_id + '</td>'
                 + '<td class="num"><strong>' + c.score.toFixed(3) + '</strong></td>'
                 + '<td>' + (c.source_platform || '-') + '</td>'
                 + '<td>' + (c.detected_language || '-') + '</td>'
@@ -312,6 +598,8 @@
     }
 
     loadRanking();
+    startLogPolling();
+    if (DEFAULT_TAB !== activeTab) switchTab(DEFAULT_TAB);
   </script>
 </body>
 </html>

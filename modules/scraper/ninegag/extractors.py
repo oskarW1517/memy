@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -8,7 +9,14 @@ from urllib.parse import urljoin
 from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
 from selenium.webdriver.common.by import By
 
+from modules.browser_manager.humanize import random_sleep
 from modules.scraper.ninegag import selectors as S
+
+logger = logging.getLogger(__name__)
+
+# How many times to retry extraction when the live feed re-renders and
+# invalidates elements mid-read (StaleElementReferenceException).
+MAX_STALE_RETRIES = 3
 
 if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
@@ -120,7 +128,11 @@ def find_post_element(driver: WebDriver, post_id: str) -> WebElement | None:
                     continue
     return None
 
-def extract_post(driver: WebDriver, post_id: str) -> RawPostData | None:
+def extract_post(
+    driver: WebDriver,
+    post_id: str,
+    _stale_attempts: int = 0,
+) -> RawPostData | None:
     element = find_post_element(driver, post_id)
     if element is None:
         return None
@@ -205,4 +217,16 @@ def extract_post(driver: WebDriver, post_id: str) -> RawPostData | None:
             outer_html=outer_html,
         )
     except StaleElementReferenceException:
-        return extract_post(driver, post_id)
+        # The live feed can re-render while we read an element and invalidate
+        # it. Retry a bounded number of times with a human-like pause in
+        # between; give up (return None) instead of recursing forever if the
+        # post keeps going stale.
+        if _stale_attempts + 1 >= MAX_STALE_RETRIES:
+            logger.warning(
+                "Giving up on post %s after %d stale-element retries",
+                post_id,
+                MAX_STALE_RETRIES,
+            )
+            return None
+        random_sleep()
+        return extract_post(driver, post_id, _stale_attempts=_stale_attempts + 1)

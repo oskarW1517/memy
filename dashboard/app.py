@@ -6,6 +6,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, render_template, request, send_file
 
 import dashboard.data as data
+from dashboard.activity_log import activity_log, install_logging_handler
 from dashboard.jobs import runner
 from modules.utils.paths import get_project_root
 
@@ -17,20 +18,46 @@ def _resolve_media_path(raw: str) -> Path | None:
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    # Template edits show up without restarting the server (Jinja caches
+    # templates when debug is off).
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    install_logging_handler()
 
-    @app.route("/")
-    def index() -> str:
+    def render_dashboard(active_tab: str) -> str:
+        """Render the dashboard with the requested tab opened.
+
+        ``/`` opens the Overview tab, ``/log`` opens the Activity log tab: the
+        log is part of the dashboard, so it can be reached with a single click
+        (top-bar button, "Open full log" button or the /log URL).
+        """
         overview = data.get_overview()
-        memes = data.list_memes(limit=50) if overview.get("initialized") else []
+        initialized = bool(overview.get("initialized"))
+        memes = data.list_memes(limit=50) if initialized else []
+        duplicate_queue = data.get_duplicate_queue() if initialized else []
+        pending_reviews = data.get_pending_reviews() if initialized else []
+        alerts = data.get_alerts() if initialized else {"available": False, "total": 0}
         stages = overview.get("stages", [])
         max_count = max((count for _, count in stages), default=0)
         return render_template(
             "index.html",
             overview=overview,
             memes=memes,
+            duplicate_queue=duplicate_queue,
+            pending_reviews=pending_reviews,
+            alerts=alerts,
             media_candidates=data.media_candidates,
             max_count=max_count,
+            log=activity_log.tail(limit=250),
+            default_tab=active_tab,
         )
+
+    @app.route("/")
+    def index() -> str:
+        return render_dashboard("panel-overview")
+
+    @app.route("/log")
+    def log_view() -> str:
+        return render_dashboard("panel-log")
 
     @app.route("/media/<path:meme_id>")
     def media(meme_id: str):
@@ -79,6 +106,14 @@ def create_app() -> Flask:
             })
         return jsonify(jobs)
 
+    @app.route("/api/log")
+    def api_log():
+        limit = request.args.get("limit", default=200, type=int)
+        after = request.args.get("after", default=0, type=int)
+        level = request.args.get("level")
+        query = request.args.get("q")
+        return jsonify(activity_log.tail(limit=limit, after=after, level=level, query=query))
+
     @app.route("/api/memes/<meme_id>", methods=["DELETE"])
     def api_delete_meme(meme_id: str):
         from modules.database.connection import Database
@@ -97,6 +132,7 @@ def create_app() -> Flask:
             db.connection.commit()
         finally:
             db.close()
+        activity_log.record(f"deleted meme {meme_id}", source="dashboard", level="WARN")
         return jsonify({"deleted": meme_id})
 
     @app.route("/api/memes/<meme_id>/duplicate_status", methods=["POST"])
@@ -121,6 +157,9 @@ def create_app() -> Flask:
             db.connection.commit()
         finally:
             db.close()
+        activity_log.record(
+            f"{meme_id} duplicate_status -> {status}", source="dashboard"
+        )
         return jsonify({"meme_id": meme_id, "duplicate_status": status})
 
     @app.route("/api/ranking")
@@ -133,8 +172,29 @@ def create_app() -> Flask:
         db = Database()
         try:
             candidates = select_upload_candidates(db.connection, config)
+            if candidates:
+                ids = [c.meme_id for c in candidates]
+                placeholders = ",".join(["?"] * len(ids))
+                rows = db.connection.execute(
+                    "SELECT meme_id, media_type FROM memes WHERE meme_id IN ({})".format(
+                        placeholders
+                    ),
+                    ids,
+                ).fetchall()
+            else:
+                rows = []
         finally:
             db.close()
+
+        def _media_kind(meme_id: str) -> str | None:
+            row = next((r for r in rows if r["meme_id"] == meme_id), None)
+            media_type = (row["media_type"] or "").lower() if row else ""
+            if "video" in media_type:
+                return "video"
+            if "image" in media_type:
+                return "image"
+            return None
+
         return jsonify([
             {
                 "meme_id": c.meme_id,
@@ -144,6 +204,7 @@ def create_app() -> Flask:
                 "duplicate_status": c.duplicate_status,
                 "likes_count": c.likes_count,
                 "comments_count": c.comments_count,
+                "media_kind": _media_kind(c.meme_id),
             }
             for c in candidates
         ])
