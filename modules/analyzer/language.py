@@ -47,18 +47,19 @@ STRUCTURED_WEIGHT = 3.0
 TAGS_WEIGHT = 0.5
 OCR_WEIGHT = 0.25
 
-# Polish (and neighbouring Central-European) letters that only occur when the
-# text really is inflected. Code points are spelled out to keep the file
-# readable in any console encoding.
+# Letters that only occur in properly inflected Central-European text, so
+# seeing one is near-proof the text is not English. Code points are spelled
+# out to keep the file readable in any console encoding; the comments use
+# unicodedata.name() wording (checked against UnicodeData).
 _POLISH_DIACRITICS = frozenset(
-    "\u00d3\u00f3"  # Ó ó
-    "\u0104\u0105"  # Ł ł
-    "\u0106\u0107"  # Ş ș
-    "\u0118\u0119"  #Ęę
-    "\u0141\u0142"  # Ā ā
-    "\u0143\u0144"  # Ē ē
-    "\u015a\u015b"  # Ŝ ŝ
-    "\u0179\u017a\u017b\u017c"
+    "\u00d3\u00f3"  # O with acute
+    "\u0104\u0105"  # A with ogonek
+    "\u0106\u0107"  # C with acute
+    "\u0118\u0119"  # E with ogonek
+    "\u0141\u0142"  # L with stroke
+    "\u0143\u0144"  # N with acute
+    "\u015a\u015b"  # S with acute
+    "\u0179\u017a\u017b\u017c"  # Z with acute, Z with dot above
 )
 
 _POLISH_LEXICON = frozenset(
