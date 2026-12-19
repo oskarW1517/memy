@@ -32,6 +32,15 @@ scrape → sanitize → OCR → understand → filter → rank → human review
 
 Every stage is also a single CLI command through `launcher.py`.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Dashboard stats and activity log](screenshots/Screenshot_5.png) | ![Pipeline actions and meme browser](screenshots/Screenshot_2.png) |
+| **Stats & activity log** — collection counts, pipeline funnel, NSFW flags and a live job log with per-task success/error counts. | **Actions & browser** — one-click pipeline stages (scrape, OCR, embed, dedupe, rank), top upload candidates and a preview table of scraped memes. |
+| ![Overview: funnels, duplicates, languages, alerts](screenshots/Screenshot_1.png) | |
+| **Overview** — dedupe status per platform, language breakdown, content flags, duplicate queue and job alerts. | |
+
 ## Quick start
 
 ```powershell
