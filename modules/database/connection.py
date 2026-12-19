@@ -30,7 +30,7 @@ class Database:
 
 
         self._connection.execute("PRAGMA journal_mode=WAL")
-        self._connection.execute("PRAGMA busy_timeout=15000")
+        self._connection.execute("PRAGMA busy_timeout=60000")
         self._connection.execute("PRAGMA foreign_keys = ON")
 
         self.vector_extension: VectorExtensionInfo = load_vector_extension(

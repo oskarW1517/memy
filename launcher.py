@@ -825,6 +825,7 @@ def cmd_embed(platform: str | None = None) -> int:
 
 def cmd_pipeline(platform: str | None = None) -> int:
     stages = (
+        ("scrape", lambda _platform=None: cmd_scrape_all(interactive=False)),
         ("sanitize", cmd_sanitize),
         ("ocr", cmd_ocr),
         ("nsfw", cmd_nsfw),

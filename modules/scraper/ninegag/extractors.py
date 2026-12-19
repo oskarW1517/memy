@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 
 _GAG_ID_RE = re.compile(r"/gag/([A-Za-z0-9]+)")
 _DIGITS_RE = re.compile(r"\d+")
+_JSONLD_AUTHOR_RE = re.compile(
+    r'"author"\s*:\s*\{[^{}]*?"name"\s*:\s*"([^"]+)"'
+)
 
 @dataclass
 class RawFeedItem:
@@ -50,12 +53,13 @@ def feed_url_for_mode(mode: str) -> str:
 def _first_text(element: WebElement, css_list: tuple[str, ...]) -> str | None:
     for css in css_list:
         try:
-            child = element.find_element(By.CSS_SELECTOR, css)
+            children = element.find_elements(By.CSS_SELECTOR, css)
+        except NoSuchElementException:
+            continue
+        for child in children:
             text = (child.text or child.get_attribute("textContent") or "").strip()
             if text:
                 return text
-        except NoSuchElementException:
-            continue
     return None
 
 def _parse_count(text: str | None) -> int | None:
@@ -126,6 +130,21 @@ def find_post_element(driver: WebDriver, post_id: str) -> WebElement | None:
                         return element
                 except StaleElementReferenceException:
                     continue
+    return None
+
+def fetch_post_author(driver: WebDriver, post_url: str) -> str | None:
+    try:
+        driver.get(post_url)
+        random_sleep()
+        match = _JSONLD_AUTHOR_RE.search(driver.page_source or "")
+        if match:
+            return match.group(1)
+    except Exception:
+        pass
+    try:
+        driver.back()
+    except Exception:
+        pass
     return None
 
 def extract_post(
@@ -201,6 +220,15 @@ def extract_post(
                         tags.append(tag_text)
                 except StaleElementReferenceException:
                     continue
+        for interest_el in element.find_elements(
+            By.CSS_SELECTOR, S.POST_INTEREST_SELECTORS[0]
+        ):
+            try:
+                interest_text = (interest_el.text or "").strip()
+                if interest_text and interest_text not in tags:
+                    tags.append(interest_text)
+            except StaleElementReferenceException:
+                continue
 
         outer_html = element.get_attribute("outerHTML") or ""
 

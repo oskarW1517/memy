@@ -162,6 +162,12 @@ class NineGagScraper(BasePlatformScraper):
             logger.warning("Could not extract post %s", post_id)
             return False
 
+        real_author = extractors.fetch_post_author(
+            driver, f"https://9gag.com/gag/{post_id}"
+        )
+        if real_author:
+            raw.author_username = real_author
+
         source = normalizers.normalize_post(raw, scrape_mode=scrape_mode)
 
         resolution = None

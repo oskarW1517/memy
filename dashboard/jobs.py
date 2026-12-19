@@ -66,12 +66,20 @@ class JobRunner:
         self._lock = threading.Lock()
 
     def start(self, name: str, func: Callable[[], int]) -> Job:
-        job = Job(
-            id=uuid.uuid4().hex[:12],
-            name=name,
-            capture=_LineRecorder(source=f"job:{name}"),
-        )
         with self._lock:
+            running = [
+                job for job in self._jobs.values()
+                if job.name == name and job.status == "running"
+            ]
+            if running:
+                raise RuntimeError(
+                    f"Job '{name}' is already running; wait for it to finish."
+                )
+            job = Job(
+                id=uuid.uuid4().hex[:12],
+                name=name,
+                capture=_LineRecorder(source=f"job:{name}"),
+            )
             self._jobs[job.id] = job
         record(f"{job.name} started (job {job.id})", source="job")
         thread = threading.Thread(target=self._run, args=(job, func), daemon=True)

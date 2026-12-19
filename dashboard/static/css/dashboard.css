@@ -154,7 +154,7 @@ table.queue thead th { color: var(--muted); font-weight: 600; }
 .row-actions { white-space: nowrap; }
 .row-actions select {
   font: inherit; font-size: 0.78rem; padding: 2px 4px; border-radius: 6px;
-  border: 1px solid var(--border); background: #fff; color: inherit; max-width: 150px;
+  border: 1px solid var(--border); background: var(--panel-2); color: var(--text); max-width: 150px;
 }
 
 .refresh-btn { margin-top: 10px; }

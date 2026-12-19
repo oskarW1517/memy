@@ -108,7 +108,10 @@ def create_app() -> Flask:
         if action not in actions:
             return jsonify({"error": f"Unknown action: {action}"}), 400
 
-        job = runner.start(action, actions[action])
+        try:
+            job = runner.start(action, actions[action])
+        except RuntimeError as exc:
+            return jsonify({"error": str(exc)}), 409
         return jsonify({"job_id": job.id, "name": job.name})
 
     @app.route("/api/jobs")

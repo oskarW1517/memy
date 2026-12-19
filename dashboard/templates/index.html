@@ -345,6 +345,7 @@
                 <tr>
                   <th>Preview</th>
                   <th>ID</th>
+                  <th>Type</th>
                   <th>Platform</th>
                   <th>Posted</th>
                   <th>Author</th>
@@ -364,7 +365,10 @@
                   <tr>
                     <td class="preview-cell">
                       {% if preview %}
-                        <a href="{{ url_for('media', meme_id=meme.meme_id) }}" target="_blank" rel="noopener">
+                        {% set ext = (preview[0] | string).split('.')[-1].split('?')[0] if '.' in (preview[0] | string) else '' %}
+                        {% set is_video = meme.mime_type and 'video' in meme.mime_type or ext in ('mp4', 'webm', 'mov') %}
+                        {% set is_gif = ext == 'gif' %}
+                        <a href="{{ url_for('media', meme_id=meme.meme_id) }}" target="_blank" rel="noopener" {% if is_video or is_gif %}class="media-link" title="Open video/gif in new tab"{% endif %}>
                           {{ preview_tag(preview[0], meme.meme_id, meme.media_type) }}
                         </a>
                       {% else %}
@@ -372,6 +376,7 @@
                       {% endif %}
                     </td>
                     <td class="mono" title="{{ meme.meme_id }}">{{ meme.meme_id[:16] }}</td>
+                    <td class="mono">{{ meme.mime_type or '—' }}</td>
                     <td>{{ meme.source_platform or '—' }}</td>
                     <td class="posted" title="{{ meme.post_timestamp or '' }}">
                       {{ meme.post_timestamp[:16].replace('T', ' ') if meme.post_timestamp else '—' }}

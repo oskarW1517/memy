@@ -22,20 +22,32 @@ POST_LINK_SELECTORS: tuple[str, ...] = (
 )
 POST_TITLE_SELECTORS: tuple[str, ...] = ("h2", "h1", ".post-title", "a.post-title")
 POST_UPVOTE_SELECTORS: tuple[str, ...] = (
-    ".post-upvotes",
     "[data-testid='post-upvotes']",
+    ".post-upvotes",
+    ".upvote",
     ".points",
+    "[data-testid='upvote']",
+    ".gag-stats .upvote",
+    ".gag-votes",
 )
 POST_COMMENT_SELECTORS: tuple[str, ...] = (
-    ".post-comments",
     "[data-testid='post-comments']",
+    ".post-comments",
+    ".comment",
     ".comment-count",
+    "[data-testid='comment']",
+    ".gag-stats .comment",
+    ".gag-comments",
 )
 POST_AUTHOR_SELECTORS: tuple[str, ...] = (
+    "[data-testid='post-author']",
     ".post-author a",
     "a.username",
     ".author",
+    ".gag-user",
+    ".user-name",
 )
+POST_INTEREST_SELECTORS: tuple[str, ...] = ("a[href*='/interest/']",)
 POST_TAG_SELECTORS: tuple[str, ...] = (".tag", "a.tag", ".post-tags a")
 POST_MEDIA_IMAGE_SELECTORS: tuple[str, ...] = (
     "img.post-image",
